@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
-$musicPlayer = Split-Path $PSScriptRoot -Parent
-$repoRoot = Split-Path (Split-Path $musicPlayer -Parent) -Parent
+$musicPlayer = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+$repoRoot = [System.IO.Path]::GetFullPath((Join-Path $musicPlayer '..\..'))
 $nativeRoot = Join-Path $repoRoot 'native/sift'
 $project = Join-Path $nativeRoot 'Sift.Service/Sift.Service.csproj'
 $resources = Join-Path $musicPlayer 'resources/sift'
@@ -33,6 +33,10 @@ if (-not (Test-Path (Join-Path $codecRoot 'flac.exe')) -or
   Copy-Item -Path (Join-Path $upstream.FullName 'tools/codec/licenses/*') -Destination $licenses -Force
   Copy-Item -Path (Join-Path $upstream.FullName 'tools/vorbis/*.dll') -Destination $vorbisRoot -Force
   Copy-Item -LiteralPath (Join-Path $upstream.FullName 'LICENSE'),(Join-Path $upstream.FullName 'THIRD-PARTY-NOTICES.md') -Destination $nativeRoot -Force
+}
+
+if (-not (Test-Path -LiteralPath $project -PathType Leaf)) {
+  throw "Sift service project not found at '$project'. Expected repository root '$repoRoot'."
 }
 
 New-Item -ItemType Directory -Path $resources -Force | Out-Null
