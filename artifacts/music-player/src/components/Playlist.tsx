@@ -73,6 +73,7 @@ import { JumpToCurrentButton } from "./JumpToCurrentButton";
 import { currentPlatform, platformAPI } from "@/lib/platform-api";
 import { showTrackInFolder } from "@/lib/show-in-folder";
 import { useTheme } from "@/lib/theme-context";
+import { useI18n } from "@/lib/i18n";
 import type { SmartPlaylistKind } from "@/lib/types";
 import { QueueView } from "./QueueView";
 import { PodcastsView } from "./PodcastsView";
@@ -349,20 +350,22 @@ export function Playlist({
 }
 
 function SiftSidebarButton({ onOpenSift }: { onOpenSift: () => void }) {
+  const { t } = useI18n();
   return (
     <Button
-      size="icon"
-      variant="ghost"
+      size="sm"
+      variant="outline"
       onClick={onOpenSift}
-      className="h-8 w-8 text-muted-foreground"
-      aria-label="Open Sift application capture"
-      title="Open Sift application capture"
+      className="h-8 px-2 gap-1.5 border-primary/25 text-primary hover:bg-primary/10"
+      aria-label={t("Sift capture")}
+      title={t("Sift capture")}
+      data-testid="button-open-sift-sidebar"
     >
       <Mic2 className="w-4 h-4" />
+      <span>{t("Sift capture")}</span>
     </Button>
   );
 }
-
 function LibraryView() {
   const {
     tracks,
