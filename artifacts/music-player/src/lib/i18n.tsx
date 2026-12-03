@@ -123,7 +123,6 @@ const messages: Record<string, { cn: string; en: string }> = {
   "Estimated retained audio": { cn: "预计保留音频", en: "Estimated retained audio" },
   "Input level": { cn: "输入电平", en: "Input level" },
   "Captured": { cn: "已捕获", en: "Captured" },
-  "Saved": { cn: "已保留", en: "Saved" },
   "Start capture": { cn: "开始录音", en: "Start capture" },
   "Stop and export": { cn: "停止并导出", en: "Stop and export" },
   "Recover PCM": { cn: "恢复临时 PCM", en: "Recover PCM" },
