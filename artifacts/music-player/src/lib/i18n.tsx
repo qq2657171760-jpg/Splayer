@@ -7,6 +7,12 @@ const originalText = new WeakMap<Node, { source: string; translated: string }>()
 const originalAttributes = new WeakMap<Element, Map<string, { source: string; translated: string }>>();
 
 const messages: Record<string, { cn: string; en: string }> = {
+  "Sift": { cn: "Sift 进程录音", en: "Sift" },
+  "Play or pause": { cn: "播放或暂停", en: "Play or pause" },
+  "Next track": { cn: "下一首", en: "Next track" },
+  "Previous track": { cn: "上一首", en: "Previous track" },
+  "Waiting for lyrics": { cn: "等待歌词", en: "Waiting for lyrics" },
+  "Unknown artist": { cn: "未知艺术家", en: "Unknown artist" },
   "Spotify download in progress — click to view": { cn: "Spotify 正在下载，点击查看进度", en: "Spotify download in progress — click to view" },
   "Drop your music here": { cn: "将音乐文件拖放到此处", en: "Drop your music here" },
   "Local listening room": { cn: "本地音乐空间", en: "Local listening room" },
