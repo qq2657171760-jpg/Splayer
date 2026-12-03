@@ -7,6 +7,7 @@ const originalText = new WeakMap<Node, { source: string; translated: string }>()
 const originalAttributes = new WeakMap<Element, Map<string, { source: string; translated: string }>>();
 
 const messages: Record<string, { cn: string; en: string }> = {
+  "Mini player": { cn: "迷你播放器", en: "Mini player" },
   "Sift": { cn: "Sift 进程录音", en: "Sift" },
   "Play or pause": { cn: "播放或暂停", en: "Play or pause" },
   "Next track": { cn: "下一首", en: "Next track" },
