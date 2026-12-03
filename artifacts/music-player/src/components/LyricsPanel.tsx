@@ -224,6 +224,7 @@ export function LyricsPanel({ open, onOpenChange, renderOverlay = true }: Lyrics
     let line = "";
     if (lyrics.status === "synced" && activeIdx >= 0) line = lyrics.lines[activeIdx]?.text ?? "";
     else if (lyrics.status === "plain") line = lyrics.text.split(/\\r?\\n/).find((item) => item.trim()) ?? "";
+    (window as Window & { __splayerCurrentLyricLine?: string }).__splayerCurrentLyricLine = line;
     window.dispatchEvent(new CustomEvent("splayer-lyrics-line", { detail: { line } }));
   }, [lyrics, activeIdx]);
 
