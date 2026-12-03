@@ -26,6 +26,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { DownloadQueueButton } from "@/components/DownloadQueuePanel";
 import { SiftWorkspace } from "@/components/SiftWorkspace";
 import { MiniPlayer } from "@/components/MiniPlayer";
+import { useI18n } from "@/lib/i18n";
 
 
 function useWindowHeight() {
@@ -75,6 +76,23 @@ export default function Player() {
   } = usePlayer();
 
   const [siftOpen, setSiftOpen] = useState(false);
+  const [embeddedMiniOpen, setEmbeddedMiniOpen] = useState(false);
+  const { t } = useI18n();
+
+  useEffect(() => {
+    const handleToggle = (event: Event) => {
+      const visible = (event as CustomEvent<{ visible?: boolean }>).detail?.visible;
+      setEmbeddedMiniOpen(typeof visible === "boolean" ? visible : (open) => !open);
+    };
+    window.addEventListener("splayer-mini-player-toggle", handleToggle);
+    return () => window.removeEventListener("splayer-mini-player-toggle", handleToggle);
+  }, []);
+
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("splayer-mini-player-visibility", {
+      detail: { visible: embeddedMiniOpen },
+    }));
+  }, [embeddedMiniOpen]);
   const [shortcutsOpen,   setShortcutsOpen]   = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [settingsOpen,   setSettingsOpen]   = useState(false);
@@ -303,6 +321,20 @@ export default function Player() {
                 <span className="opacity-70">downloading…</span>
               </button>
             )}
+            {isWin32 && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="ml-auto gap-2 border-primary/30 text-primary hover:bg-primary/10"
+                onClick={() => setSiftOpen(true)}
+                aria-label={t("Sift application capture")}
+                title={t("Sift application capture")}
+                data-testid="button-open-sift"
+              >
+                <Mic2 className="h-4 w-4" />
+                {t("Sift application capture")}
+              </Button>
+            )}
           </div>
 
         </>
@@ -445,6 +477,13 @@ export default function Player() {
       <AnimatePresence>
         {isAndroid && miniMode && hasTracks && (
           <MiniPlayer onExpand={() => setMiniMode(false)} />
+        )}
+      </AnimatePresence>
+
+      {/* Windows mini player is embedded inside the main window, docked to its lower-left corner. */}
+      <AnimatePresence>
+        {isWin32 && embeddedMiniOpen && (
+          <MiniPlayer embedded onExpand={() => setEmbeddedMiniOpen(false)} />
         )}
       </AnimatePresence>
 
