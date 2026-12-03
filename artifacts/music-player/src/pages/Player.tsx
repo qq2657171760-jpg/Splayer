@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { platformAPI, currentPlatform } from "@/lib/platform-api";
-import { ChevronDown, ChevronLeft, ChevronRight, Music, Youtube, Palette, Settings, Upload } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Music, Mic2, Youtube, Palette, Settings, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -24,9 +24,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "@/lib/theme-context";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { DownloadQueueButton } from "@/components/DownloadQueuePanel";
-import { EditorPage } from "@/components/EditorPage";
+import { SiftWorkspace } from "@/components/SiftWorkspace";
 import { MiniPlayer } from "@/components/MiniPlayer";
-import type { Track } from "@/lib/types";
 
 
 function useWindowHeight() {
@@ -73,10 +72,9 @@ export default function Player() {
     cycleRepeat,
     miniMode,
     setMiniMode,
-    fsVizOpen,
   } = usePlayer();
 
-  const [editorTrack,    setEditorTrack]    = useState<Track | null>(null);
+  const [siftOpen, setSiftOpen] = useState(false);
   const [shortcutsOpen,   setShortcutsOpen]   = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [settingsOpen,   setSettingsOpen]   = useState(false);
@@ -331,11 +329,25 @@ export default function Player() {
 
                 miniMode={miniMode}
                 onToggleMini={() => setMiniMode(!miniMode)}
-                onOpenEditor={(track) => setEditorTrack(track)}
+                onOpenSift={platformAPI?.platform === "win32" ? () => setSiftOpen(true) : undefined}
               />
             </ErrorBoundary>
           ) : (
-            <EmptyState />
+            <div className="relative flex-1 min-h-0">
+              <EmptyState />
+              {platformAPI?.platform === "win32" && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="absolute top-4 right-4 z-40 gap-2"
+                  onClick={() => setSiftOpen(true)}
+                  title="Sift application capture"
+                >
+                  <Mic2 className="w-4 h-4" />
+                  Sift application capture
+                </Button>
+              )}
+            </div>
           )
         ) : (
           /* Desktop: primary area + collapsible sidebar */
@@ -417,7 +429,7 @@ export default function Player() {
                     onOpenShortcuts={() => setShortcutsOpen(true)}
                     miniMode={miniMode}
                     onToggleMini={() => setMiniMode(!miniMode)}
-                    onOpenEditor={(track) => setEditorTrack(track)}
+                    onOpenSift={platformAPI?.platform === "win32" ? () => setSiftOpen(true) : undefined}
                   />
                 </ErrorBoundary>
               </div>
@@ -427,7 +439,7 @@ export default function Player() {
       </div>
 
       {/* Hide when fullscreen visualizer is open, or when MiniPlayer replaces it on Android */}
-      {!fsVizOpen && !(isAndroid && miniMode && hasTracks) && <PlayerControls />}
+      {!(isAndroid && miniMode && hasTracks) && <PlayerControls />}
 
       {/* ── Android MiniPlayer bar — shown in mini (library) mode ──────── */}
       <AnimatePresence>
@@ -470,13 +482,7 @@ export default function Player() {
       />
       <input ref={folderRef} type="file" multiple className="hidden" onChange={onChange} />
 
-      {/* Editor page — rendered as a full-screen overlay */}
-      {editorTrack && (
-        <EditorPage
-          track={editorTrack}
-          onClose={() => setEditorTrack(null)}
-        />
-      )}
+      {siftOpen && <SiftWorkspace onClose={() => setSiftOpen(false)} />}
     </div>
   );
 }

@@ -1,14 +1,11 @@
 import { useRef, useState, useEffect, useMemo } from "react";
-import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { BarChart2, Heart, ImagePlus, Maximize2, Pencil, Search, Trash2 } from "lucide-react";
+import { Heart, ImagePlus, Pencil, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { usePlayer } from "@/lib/player-context";
 import { trackCoverUrl } from "@/lib/types";
 import { AlbumCover } from "./AlbumCover";
 import { EditTrackDialog } from "./EditTrackDialog";
-import { Visualizer } from "./Visualizer";
-import { FullscreenVisualizer } from "./FullscreenVisualizer";
 import { LyricsPanel } from "./LyricsPanel";
 import { FloatingVideoPlayer } from "./FloatingVideoPlayer";
 import { cn } from "@/lib/utils";
@@ -16,14 +13,6 @@ import { currentPlatform, convertFileUri } from "@/lib/platform-api";
 import { useTheme } from "@/lib/theme-context";
 import { extractAlbumColors } from "@/lib/album-colors";
 import { buildUserThemeVars } from "@/lib/themes";
-
-function readVizPref(): boolean {
-  try { return localStorage.getItem("viz-enabled") !== "false"; }
-  catch { return true; }
-}
-function writeVizPref(v: boolean) {
-  try { localStorage.setItem("viz-enabled", String(v)); } catch {}
-}
 
 export function NowPlaying() {
   const {
@@ -36,8 +25,6 @@ export function NowPlaying() {
     setLyricsOpen,
     isPlaying,
     currentTime,
-    fsVizOpen,
-    setFsVizOpen,
     buttonVisibility: bv,
   } = usePlayer();
 
@@ -56,8 +43,6 @@ export function NowPlaying() {
   const [fetchArtMode,   setFetchArtMode]   = useState(false);
   const [fetchArtQuery,  setFetchArtQuery]  = useState("");
   const [fetchArtLoading,setFetchArtLoading]= useState(false);
-  const [vizEnabled,     setVizEnabled]     = useState(readVizPref);
-  // fsVizOpen / setFsVizOpen come from player context so Player.tsx can hide PlayerControls
 
   // ── Floating video panel ─────────────────────────────────────────────
   const [videoOpen,  setVideoOpen]  = useState(false);
@@ -71,12 +56,6 @@ export function NowPlaying() {
   const [videoMode, setVideoMode] = useState(false);
   const [noAvTip,   setNoAvTip]   = useState(false);
   const noAvTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const toggleViz = () => {
-    const next = !vizEnabled;
-    setVizEnabled(next);
-    writeVizPref(next);
-  };
 
   // Find the video source for the current track (memoised so effects don't
   // re-run every render).
@@ -455,7 +434,6 @@ export function NowPlaying() {
           </div>
 
           {/* z:2 — visualizer canvas (hidden in video mode so it doesn't overlay) */}
-          {!videoMode && <Visualizer visible={vizEnabled} />}
 
           {/* z:3 — art action overlay.
                • Desktop: appears on group-hover (pointer-events-auto via group-hover).
@@ -543,24 +521,6 @@ export function NowPlaying() {
             </div>
           )}
 
-          {/* z:4 — visualizer toggle (top-left, slot 1) */}
-          <button
-            onClick={toggleViz}
-            title={vizEnabled ? "Hide visualizer" : "Show visualizer"}
-            className={cn(
-              "absolute top-2 left-2 flex items-center justify-center",
-              "w-7 h-7 rounded-full backdrop-blur-sm border border-white/20 shadow",
-              "transition-all duration-200",
-              vizEnabled
-                ? "bg-orange-500/80 text-white"
-                : "bg-black/50 text-white/50 hover:text-white/80",
-            )}
-            style={{ zIndex: 4 }}
-          >
-            <BarChart2 className="w-3.5 h-3.5" />
-          </button>
-
-
           {/* z:4 — Audio/Video inline toggle button (top-left, slot 3) */}
           <div className="absolute top-2" style={{ left: 72, zIndex: 4 }}>
             <button
@@ -596,23 +556,6 @@ export function NowPlaying() {
               </div>
             )}
           </div>
-
-          {/* z:4 — fullscreen visualizer button (top-right corner) */}
-          {!videoMode && bv.fsVisualizer && (
-            <button
-              data-testid="button-fs-visualizer"
-              onClick={() => setFsVizOpen(true)}
-              title="Fullscreen visualizer"
-              className={cn(
-                "absolute top-2 right-2 flex items-center justify-center",
-                "w-7 h-7 rounded-full backdrop-blur-sm border border-white/20 shadow",
-                "bg-black/50 text-white/50 hover:text-white hover:bg-black/70 transition-all duration-200",
-              )}
-              style={{ zIndex: 4 }}
-            >
-              <Maximize2 className="w-3.5 h-3.5" />
-            </button>
-          )}
 
           {/* z:5 — lyrics overlay (sits on top of album art + visualizer) */}
           <LyricsPanel open={lyricsOpen} onOpenChange={setLyricsOpen} />
@@ -705,11 +648,7 @@ export function NowPlaying() {
         track={currentTrack}
       />
 
-      {/* Fullscreen visualizer overlay — portalled to document.body to escape z-[1] stacking context */}
-      {fsVizOpen && createPortal(
-        <FullscreenVisualizer onClose={() => setFsVizOpen(false)} />,
-        document.body,
-      )}
+
     </div>
   );
 }

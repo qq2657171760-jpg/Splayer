@@ -130,6 +130,12 @@ contextBridge.exposeInMainWorld("electronAPI", {
   /** Toggle the always-on-top mini player widget window. */
   toggleMiniWidget: () => ipcRenderer.send("toggle-mini-widget"),
 
+  /** Update the active lyric line in the floating mini-player. */
+  updateWidgetLyrics: (line) => ipcRenderer.send("update-widget-lyrics", line),
+
+  /** Update the active lyric line in the floating mini-player. */
+  updateWidgetLyrics: (line) => ipcRenderer.send("update-widget-lyrics", line),
+
   /** Push current playback state to the mini widget. */
   updateWidgetState: (state) => ipcRenderer.send("update-widget-state", state),
 
@@ -166,6 +172,16 @@ contextBridge.exposeInMainWorld("electronAPI", {
   /** Open a URL in the user's default browser. */
   openExternal: (url) => ipcRenderer.invoke("open-external", url),
 
+  /** Sift process-loopback capture and silence-aware export. */
+  siftList: () => ipcRenderer.invoke("sift:list"),
+  siftStart: (args) => ipcRenderer.invoke("sift:start", args),
+  siftStatus: () => ipcRenderer.invoke("sift:status"),
+  siftStop: () => ipcRenderer.invoke("sift:stop"),
+  siftRecover: (args) => ipcRenderer.invoke("sift:recover", args),
+  siftChooseRecoveryFile: () => ipcRenderer.invoke("sift:choose-recovery-file"),
+  siftOpenFile: (filePath) => ipcRenderer.invoke("sift:open-file", filePath),
+  siftShowInFolder: (filePath) => ipcRenderer.invoke("sift:show-in-folder", filePath),
+
   /** Probe active render endpoints and their exact WASAPI exclusive PCM formats. */
   wasapiProbe: () => ipcRenderer.invoke("wasapi:probe"),
   /** Start raw PCM exclusive output from a local WAV file. */
@@ -180,12 +196,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.on("wasapi:event", handler);
     return () => ipcRenderer.removeListener("wasapi:event", handler);
   },
-
-  /** Push Discord Rich Presence state from the renderer. */
-  discordRpcUpdate: (state) => ipcRenderer.send("discord-rpc-update", state),
-
-  /** Enable or disable Discord Rich Presence from the settings toggle. */
-  discordRpcSetEnabled: (enabled) => ipcRenderer.send("discord-rpc-set-enabled", enabled),
 
   /** Push current track + playback state to OS media integrations (MPRIS / SMTC). */
   updateOsMedia: (state) => ipcRenderer.send("update-os-media", state),
@@ -247,21 +257,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.on("yt-progress-merge", handler);
     return () => ipcRenderer.removeListener("yt-progress-merge", handler);
   },
-
-  /** Export an edited audio track via ffmpeg. wavBytes is a Uint8Array of a WAV file. */
-  editorExport: ({ wavBytes, format, quality, fileName, fadeIn, fadeOut }) =>
-    ipcRenderer.invoke("editor:export", { wavBytes, format, quality, fileName, fadeIn, fadeOut }),
-
-  /** Subscribe to editor export progress events (0–100). Returns unsubscribe fn. */
-  onEditorExportProgress: (cb) => {
-    const handler = (_e, data) => cb(data);
-    ipcRenderer.on("editor:export-progress", handler);
-    return () => ipcRenderer.removeListener("editor:export-progress", handler);
-  },
-
-  /** Add an exported file to the Splayer library. */
-  editorAddToLibrary: ({ filePath }) =>
-    ipcRenderer.invoke("editor:add-to-library", { filePath }),
 
   /** Check whether a YouTube cookies file is saved. */
   youtubeHasCookies: () => ipcRenderer.invoke("youtube:has-cookies"),

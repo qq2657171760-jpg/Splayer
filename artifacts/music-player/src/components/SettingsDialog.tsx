@@ -627,56 +627,6 @@ function OsMediaSection() {
   );
 }
 
-// ── DiscordSection ────────────────────────────────────────────────────────────
-
-function DiscordSection() {
-  const [enabled, setEnabled] = useState(
-    () => localStorage.getItem("discord-rpc-enabled") !== "false",
-  );
-
-  function toggle() {
-    const next = !enabled;
-    setEnabled(next);
-    try { localStorage.setItem("discord-rpc-enabled", next ? "true" : "false"); } catch {}
-    (platformAPI as any)?.discordRpcSetEnabled?.(next);
-  }
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-foreground">Discord Rich Presence</p>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Show the currently playing song on your Discord profile.
-            Requires Discord to be running.
-          </p>
-        </div>
-        <button
-          onClick={toggle}
-          className={cn(
-            "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200",
-            enabled ? "bg-primary" : "bg-muted",
-          )}
-          role="switch"
-          aria-checked={enabled}
-        >
-          <span
-            className={cn(
-              "pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-sm transform transition-transform duration-200",
-              enabled ? "translate-x-5" : "translate-x-0",
-            )}
-          />
-        </button>
-      </div>
-      {!platformAPI && (
-        <p className="text-xs text-muted-foreground/60 italic">
-          Discord Rich Presence only works in the desktop app.
-        </p>
-      )}
-    </div>
-  );
-}
-
 // ── ButtonsSection ────────────────────────────────────────────────────────────
 
 type ButtonDef = { key: ButtonKey; label: string; desc: string; desktopOnly?: true };
@@ -692,7 +642,6 @@ const BUTTON_DEFS: ButtonDef[] = [
   { key: "volume",       label: "Volume",                desc: "Volume slider and mute button", desktopOnly: true },
   { key: "equalizer",    label: "Equalizer",             desc: "Open the EQ and audio effects panel" },
   { key: "miniPlayer",   label: "Mini Player",           desc: "Switch to the compact player view", desktopOnly: true },
-  { key: "fsVisualizer", label: "Fullscreen Visualizer", desc: "Show the full-screen audio visualizer", desktopOnly: true },
   { key: "lyrics",       label: "Lyrics",                desc: "Toggle the lyrics overlay on the album art", desktopOnly: true },
   { key: "queue",        label: "Queue",                 desc: "View and manage the playback queue" },
   { key: "podcasts",     label: "Podcasts",              desc: "Show or hide the Podcasts tab in the library", desktopOnly: true },
@@ -1030,13 +979,6 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
                     系统媒体
                   </p>
                   <OsMediaSection />
-                </div>
-                <hr className="border-card-border" />
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">
-                    Discord
-                  </p>
-                  <DiscordSection />
                 </div>
                 <hr className="border-card-border" />
                 <LanguageSection />

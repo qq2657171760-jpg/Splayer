@@ -886,8 +886,8 @@ function _notifyWidgetVisibility(visible) {
 
 function createWidgetWindow() {
   widgetWindow = new BrowserWindow({
-    width:          300,
-    height:         80,
+    width:          360,
+    height:         112,
     alwaysOnTop:    true,
     frame:          false,
     transparent:    true,
@@ -901,11 +901,13 @@ function createWidgetWindow() {
     },
   });
 
-  // Default position: bottom-right of the primary display work area
+  // Windows mini-player is docked to the lower-left of the primary work area.
   const { workArea } = screen.getPrimaryDisplay();
+  const widgetWidth = 360;
+  const widgetHeight = 112;
   widgetWindow.setPosition(
-    Math.round(workArea.x + workArea.width  - 320),
-    Math.round(workArea.y + workArea.height - 100),
+    Math.round(process.platform === "win32" ? workArea.x + 16 : workArea.x + workArea.width - widgetWidth - 16),
+    Math.round(workArea.y + workArea.height - widgetHeight - 16),
   );
 
   widgetWindow.webContents.on("will-navigate", (event, url) => {
@@ -954,6 +956,13 @@ ipcMain.on("update-widget-state", (_event, state) => {
   _widgetLastState = state;
   if (widgetWindow && !widgetWindow.isDestroyed() && widgetWindow.isVisible()) {
     widgetWindow.webContents.send("widget-state", state);
+  }
+});
+
+ipcMain.on("update-widget-lyrics", (_event, line) => {
+  _widgetLastState = { ...(_widgetLastState || {}), lyricLine: typeof line === "string" ? line : "" };
+  if (widgetWindow && !widgetWindow.isDestroyed() && widgetWindow.isVisible()) {
+    widgetWindow.webContents.send("widget-state", _widgetLastState);
   }
 });
 
@@ -1166,6 +1175,125 @@ ipcMain.handle("yt-search", async (_event, query) => {
 // ── yt-dlp helpers ────────────────────────────────────────────────────────────
 
 const { spawn } = require("child_process");
+const _siftPending = new Map();
+let _siftService = null;
+let _siftNextRequestId = 1;
+let _siftStdoutBuffer = "";
+
+function _siftExecutablePath() {
+  return app.isPackaged
+    ? path.join(process.resourcesPath, "sift", "Sift.Service.exe")
+    : path.join(__dirname, "..", "resources", "sift", "Sift.Service.exe");
+}
+
+function _siftRejectPending(error) {
+  for (const [, pending] of _siftPending) {
+    clearTimeout(pending.timer);
+    pending.reject(error);
+  }
+  _siftPending.clear();
+}
+
+function _ensureSiftService() {
+  if (process.platform !== "win32") throw new Error("Sift capture is available in the Windows desktop app only.");
+  if (_siftService && !_siftService.killed) return _siftService;
+  const executable = _siftExecutablePath();
+  if (!fsSync.existsSync(executable)) {
+    throw new Error("Sift service is not installed. Build the Windows desktop package with the .NET 10 SDK.");
+  }
+  _siftStdoutBuffer = "";
+  const child = spawn(executable, [], { windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
+  _siftService = child;
+  child.stdout.setEncoding("utf8");
+  child.stdout.on("data", (chunk) => {
+    _siftStdoutBuffer += chunk;
+    let newline;
+    while ((newline = _siftStdoutBuffer.indexOf("\n")) >= 0) {
+      const line = _siftStdoutBuffer.slice(0, newline).trim();
+      _siftStdoutBuffer = _siftStdoutBuffer.slice(newline + 1);
+      if (!line) continue;
+      try {
+        const message = JSON.parse(line);
+        const pending = _siftPending.get(message.id);
+        if (!pending) continue;
+        clearTimeout(pending.timer);
+        _siftPending.delete(message.id);
+        if (message.ok) pending.resolve(message.data);
+        else {
+          const detail = message.recoveryPath ? message.error + " (Recovery PCM: " + message.recoveryPath + ")" : message.error;
+          pending.reject(new Error(detail || "Sift service failed."));
+        }
+      } catch (error) {
+        console.warn("[Sift] ignored invalid service response:", error.message);
+      }
+    }
+  });
+  child.stderr.setEncoding("utf8");
+  child.stderr.on("data", (chunk) => console.warn("[Sift]", chunk.toString().trim()));
+  child.on("error", (error) => {
+    if (_siftService === child) _siftService = null;
+    _siftRejectPending(error);
+  });
+  child.on("close", (code) => {
+    if (_siftService === child) _siftService = null;
+    _siftRejectPending(new Error("Sift service exited (code " + code + "). Recovery PCM sidecars are preserved."));
+  });
+  return child;
+}
+
+function _siftRequest(command, args = {}, timeoutMs = 30000) {
+  const child = _ensureSiftService();
+  const id = _siftNextRequestId++;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      _siftPending.delete(id);
+      reject(new Error("Sift request timed out: " + command));
+    }, timeoutMs);
+    _siftPending.set(id, { resolve, reject, timer });
+    try {
+      child.stdin.write(JSON.stringify({ id, command, ...args }) + "\n", "utf8");
+    } catch (error) {
+      clearTimeout(timer);
+      _siftPending.delete(id);
+      reject(error);
+    }
+  });
+}
+
+ipcMain.handle("sift:list", () => _siftRequest("list", {}, 60000));
+ipcMain.handle("sift:start", (_event, args = {}) => {
+  if (!Number.isInteger(args.pid) || args.pid <= 0) throw new Error("Select a valid application process.");
+  if (typeof args.folder !== "string" || !path.isAbsolute(args.folder)) throw new Error("Choose an absolute output folder.");
+  if (!["FLAC", "WAV", "MP3", "OGG"].includes(String(args.format || "FLAC").toUpperCase())) throw new Error("Unsupported Sift output format.");
+  return _siftRequest("start", { ...args, format: String(args.format || "FLAC").toUpperCase() });
+});
+ipcMain.handle("sift:status", () => _siftRequest("status"));
+ipcMain.handle("sift:choose-recovery-file", async (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  const result = await dialog.showOpenDialog(win, {
+    properties: ["openFile"],
+    filters: [{ name: "Sift recovery PCM", extensions: ["sift-pcm"] }],
+  });
+  return result.canceled ? null : result.filePaths[0] || null;
+});
+ipcMain.handle("sift:stop", () => _siftRequest("stop", {}, 10 * 60 * 1000));
+ipcMain.handle("sift:recover", (_event, args = {}) => {
+  if (typeof args.rawPath !== "string" || !path.isAbsolute(args.rawPath) || !args.rawPath.toLowerCase().endsWith(".sift-pcm")) {
+    throw new Error("Select a valid .sift-pcm recovery file.");
+  }
+  return _siftRequest("recover", args, 10 * 60 * 1000);
+});
+ipcMain.handle("sift:open-file", async (_event, filePath) => {
+  if (typeof filePath !== "string" || !path.isAbsolute(filePath)) throw new Error("Invalid audio file path.");
+  const error = await shell.openPath(filePath);
+  return { success: !error, error: error || undefined };
+});
+ipcMain.handle("sift:show-in-folder", (_event, filePath) => {
+  if (typeof filePath !== "string" || !path.isAbsolute(filePath)) throw new Error("Invalid path.");
+  shell.showItemInFolder(filePath);
+  return { success: true };
+});
+
 
 function getYtDlpCookieBrowsers() {
   if (process.platform === "win32") return ["chrome", "edge"];
@@ -2968,255 +3096,6 @@ ipcMain.on("set-os-media-enabled", (_event, enabled) => {
   console.log("[OsMedia] enabled:", _osMediaEnabled);
 });
 
-// ── Discord Rich Presence ─────────────────────────────────────────────────────
-// Replace SPLAYER_DISCORD_CLIENT_ID with your application's ID from
-// https://discord.com/developers/applications once you have created it.
-// Upload art assets under "Rich Presence → Art Assets":
-//   • "splayer_logo"  – the Splayer icon (large image)
-//   • "playing"       – a small play icon  (small image, optional)
-//   • "paused"        – a small pause icon (small image, optional)
-const DISCORD_CLIENT_ID = "1505306091443978270";
-
-let _drpcClient      = null;
-let _drpcReady       = false;
-let _drpcEnabled     = true;   // toggled via IPC from settings
-let _drpcLastState   = null;   // cached so reconnect can re-apply presence
-let _drpcRetryTimer  = null;
-let _drpcConnecting  = false;  // guard against concurrent connect attempts
-
-function _drpcScheduleReconnect() {
-  if (_drpcRetryTimer) return;
-  _drpcRetryTimer = setTimeout(() => { _drpcRetryTimer = null; if (_drpcEnabled) _drpcConnect(); }, 30_000);
-}
-
-function _drpcSetActivity(state) {
-  if (!_drpcReady || !_drpcClient || !_drpcEnabled) return;
-  const { title, artist, isPlaying, duration, position } = state || {};
-
-  if (!title) {
-    _drpcClient.clearActivity().catch(() => {});
-    return;
-  }
-
-  const activity = {
-    details:        title.slice(0, 128),
-    state:          (artist || "Splayer").slice(0, 128),
-    largeImageKey:  "splayer_logo",
-    largeImageText: "Splayer",
-    smallImageKey:  isPlaying ? "playing" : "paused",
-    smallImageText: isPlaying ? "Playing" : "Paused",
-    instance:       false,
-  };
-
-  if (isPlaying && duration > 0) {
-    const nowSec = Math.floor(Date.now() / 1000);
-    activity.startTimestamp = nowSec - Math.floor(position || 0);
-    activity.endTimestamp   = activity.startTimestamp + Math.floor(duration);
-  }
-
-  const activeClient = _drpcClient;
-  activeClient.setActivity(activity).catch((e) => {
-    console.log("[Discord RPC] setActivity failed:", e.message);
-    if (_drpcClient === activeClient) {
-      _drpcReady = false;
-      _drpcClient = null;
-      try { activeClient.destroy(); } catch {}
-      _drpcScheduleReconnect();
-    }
-  });
-}
-
-function _drpcConnect() {
-  if (!DISCORD_CLIENT_ID || DISCORD_CLIENT_ID === "SPLAYER_DISCORD_CLIENT_ID") return;
-  if (_drpcConnecting) return;   // prevent concurrent connection attempts
-  if (_drpcRetryTimer) { clearTimeout(_drpcRetryTimer); _drpcRetryTimer = null; }
-  let DiscordRPC;
-  try { DiscordRPC = require("discord-rpc"); }
-  catch (e) { console.log("[Discord RPC] package unavailable:", e.message); return; }
-
-  if (_drpcClient) { try { _drpcClient.destroy(); } catch {} _drpcClient = null; _drpcReady = false; }
-
-  const client = new DiscordRPC.Client({ transport: "ipc" });
-  _drpcConnecting = true;
-
-  // On Linux the Discord socket lives in $XDG_RUNTIME_DIR, not /tmp/.
-  // Set it explicitly so discord-rpc finds the correct path.
-  if (process.platform === "linux" && !process.env.XDG_RUNTIME_DIR) {
-    process.env.XDG_RUNTIME_DIR = `/run/user/${process.getuid()}`;
-  }
-
-  client.login({ clientId: DISCORD_CLIENT_ID })
-    .then(() => {
-      _drpcConnecting = false;
-      console.log("[Discord RPC] connected");
-      _drpcClient = client;
-      _drpcReady  = true;
-      client.on("disconnected", () => {
-        console.log("[Discord RPC] disconnected");
-        if (_drpcClient === client) {
-          _drpcReady = false;
-          _drpcClient = null;
-          _drpcScheduleReconnect();
-        }
-      });
-      if (_drpcEnabled && _drpcLastState) _drpcSetActivity(_drpcLastState);
-    })
-    .catch((err) => {
-      _drpcConnecting = false;
-      console.log("[Discord RPC] connect failed:", err.message);
-      try { client.destroy(); } catch {}
-      _drpcScheduleReconnect();
-    });
-}
-
-// Renderer sends this on every meaningful playback state change
-ipcMain.on("discord-rpc-update", (_event, state) => {
-  _drpcLastState = state;
-  _drpcSetActivity(state);
-});
-
-// Renderer sends this when the settings toggle changes
-ipcMain.on("discord-rpc-set-enabled", (_event, enabled) => {
-  _drpcEnabled = Boolean(enabled);
-  console.log("[Discord RPC] enabled:", _drpcEnabled);
-  if (_drpcEnabled) {
-    if (!_drpcReady) _drpcConnect();
-    else if (_drpcLastState) _drpcSetActivity(_drpcLastState);
-  } else {
-    if (_drpcReady && _drpcClient) _drpcClient.clearActivity().catch(() => {});
-    if (_drpcRetryTimer) { clearTimeout(_drpcRetryTimer); _drpcRetryTimer = null; }
-  }
-});
-
-// ── IPC: Splayer Editor — encode audio with ffmpeg ────────────────────────────
-ipcMain.handle("editor:export", async (event, { wavBytes, format, quality, fileName, fadeIn, fadeOut }) => {
-  // ── Log raw received args immediately ──────────────────────────────────────
-  console.log("EXPORT ARGS:", { fadeIn, fadeOut, format, fileName, quality,
-    wavBytesType: wavBytes?.constructor?.name,
-    wavBytesLen:  wavBytes?.length ?? wavBytes?.byteLength ?? "?" });
-
-  const validFormats = new Set(["mp3", "wav", "flac", "ogg"]);
-  const validQualities = new Set(["128", "192", "320"]);
-
-  if (!validFormats.has(format)) return { error: "Invalid format" };
-  if (format === "mp3" && !validQualities.has(quality)) return { error: "Invalid quality" };
-  if (!wavBytes) return { error: "No audio data" };
-
-  const safeName = (typeof fileName === "string" ? fileName : "export")
-    .replace(/[^a-zA-Z0-9_\- ]/g, "")
-    .trim() || "export";
-  const exportsDir = path.join(os.homedir(), "Music", "Splayer", "Exports");
-  await fs.mkdir(exportsDir, { recursive: true });
-  const outputPath = path.join(exportsDir, `${safeName}.${format}`);
-
-  const tmpWav = path.join(os.tmpdir(), `splayer_edit_${Date.now()}.wav`);
-
-  try {
-    const buf = Buffer.from(wavBytes instanceof Uint8Array ? wavBytes : new Uint8Array(Object.values(wavBytes)));
-    if (buf.length > _MAX_WRITE_BYTES) return { error: "Audio too large to export" };
-    await fs.writeFile(tmpWav, buf);
-
-    // Compute audio duration from WAV header bytes for fade-out start time.
-    // WAV fmt chunk: offset 22 = channels (uint16), 24 = sample rate (uint32),
-    // data chunk: offset 40 = data size in bytes (uint32). 16-bit PCM assumed.
-    let audioDurSecs = 0;
-    if (buf.length >= 44) {
-      const sr = buf.readUInt32LE(24);
-      const nc = buf.readUInt16LE(22);
-      const dataSize = buf.readUInt32LE(40);
-      if (sr > 0 && nc > 0) audioDurSecs = dataSize / (sr * nc * 2);
-    }
-    console.log("WAV DURATION:", audioDurSecs.toFixed(3) + "s",
-      `(buf=${buf.length} bytes, sr=${buf.readUInt32LE(24)} nc=${buf.readUInt16LE(22)})`);
-
-    // Build afade filter chain
-    const fi = typeof fadeIn  === "number" && isFinite(fadeIn)  ? Math.max(0, fadeIn)  : 0;
-    const fo = typeof fadeOut === "number" && isFinite(fadeOut) ? Math.max(0, fadeOut) : 0;
-
-    const filters = [];
-    if (fi > 0) {
-      filters.push(`afade=t=in:st=0:d=${fi.toFixed(3)}`);
-    }
-    if (fo > 0) {
-      // Clamp start time to 0 so it's valid even when fo >= audioDurSecs
-      const foStart = Math.max(0, audioDurSecs - fo);
-      filters.push(`afade=t=out:st=${foStart.toFixed(3)}:d=${fo.toFixed(3)}`);
-    }
-
-    // Build the complete args array BEFORE logging so the logged command is exact
-    const ffArgs = ["-y", "-i", tmpWav];
-    if (filters.length) ffArgs.push("-af", filters.join(","));
-    if (format === "mp3") {
-      ffArgs.push("-codec:a", "libmp3lame", "-b:a", `${quality}k`);
-    } else if (format === "flac") {
-      ffArgs.push("-codec:a", "flac");
-    } else if (format === "ogg") {
-      ffArgs.push("-codec:a", "libvorbis");
-    }
-    ffArgs.push(outputPath);
-
-    // Log AFTER outputPath is appended so the command is complete
-    console.log("FFMPEG CMD:", [getFfmpegPath(), ...ffArgs].join(" "));
-
-    await new Promise((resolve, reject) => {
-      const proc = spawn(getFfmpegPath(), ffArgs);
-      let stderr = "";
-      let totalSecs = 0;
-
-      proc.stderr.on("data", (d) => {
-        const text = d.toString();
-        stderr += text;
-
-        if (!totalSecs) {
-          const m = text.match(/Duration:\s*(\d+):(\d+):(\d+\.?\d*)/);
-          if (m) totalSecs = parseInt(m[1]) * 3600 + parseInt(m[2]) * 60 + parseFloat(m[3]);
-        }
-
-        const tm = text.match(/time=\s*(\d+):(\d+):(\d+\.?\d*)/);
-        if (tm && totalSecs > 0) {
-          const cur = parseInt(tm[1]) * 3600 + parseInt(tm[2]) * 60 + parseFloat(tm[3]);
-          const pct = Math.min(99, Math.round((cur / totalSecs) * 100));
-          try { event.sender.send("editor:export-progress", { percent: pct }); } catch {}
-        }
-      });
-      proc.stdout.on("data", () => {});
-      proc.on("error", (e) => reject(new Error(`ffmpeg error: ${e.message}`)));
-      proc.on("close", (code) => {
-        console.log("FFMPEG EXIT CODE:", code);
-        if (code !== 0) {
-          console.error("FFMPEG STDERR:\n" + stderr.slice(-500));
-          reject(new Error("ffmpeg failed: " + stderr.slice(-300)));
-        } else {
-          // Log any warnings even on success
-          const warnings = stderr.split("\n").filter(l => /error|warning/i.test(l) && !/encoder|muxing|stream/i.test(l));
-          if (warnings.length) console.log("FFMPEG WARNINGS:", warnings.join("\n"));
-          resolve();
-        }
-      });
-    });
-
-    try { event.sender.send("editor:export-progress", { percent: 100 }); } catch {}
-    return { success: true, outputPath };
-  } catch (e) {
-    return { error: e.message };
-  } finally {
-    try { await fs.unlink(tmpWav); } catch {}
-  }
-});
-
-// ── IPC: Splayer Editor — add exported file to library ────────────────────────
-ipcMain.handle("editor:add-to-library", async (_event, { filePath }) => {
-  if (!_isStr(filePath, _MAX_PATH_LEN) || !_isAllowedPath(filePath)) return { error: "Invalid path" };
-  try {
-    await fs.access(filePath);
-    const stat = await fs.stat(filePath);
-    const name = path.basename(filePath);
-    return { success: true, file: { path: filePath, name, size: stat.size } };
-  } catch (e) {
-    return { error: e.message };
-  }
-});
-
 // ── IPC: YouTube login (BrowserWindow → Netscape cookies file) ────────────────
 ipcMain.handle("youtube:has-cookies", () => ({
   exists: fsSync.existsSync(YT_COOKIES_PATH),
@@ -3328,20 +3207,21 @@ app.whenReady().then(() => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 
-  // Fallback connect in case the renderer hasn't sent discordRpcSetEnabled yet.
-  // Skip if already connected or connecting (renderer beat us to it).
-  setTimeout(() => { if (_drpcEnabled && !_drpcReady && !_drpcConnecting) _drpcConnect(); }, 5000);
 });
 
 app.on("before-quit", () => {
   _stopWasapiWorker();
-  if (_drpcClient && _drpcReady) _drpcClient.clearActivity().catch(() => {});
+  if (_siftService && !_siftService.killed) {
+    try { _siftService.stdin.write(JSON.stringify({ id: 0, command: "shutdown" }) + "\n"); } catch {}
+    const shutdownTimer = setTimeout(() => {
+      if (_siftService && !_siftService.killed) _siftService.kill();
+    }, 1500);
+    shutdownTimer.unref?.();
+  }
 });
 
 app.on("will-quit", () => {
   globalShortcut.unregisterAll();
-  if (_drpcRetryTimer) clearTimeout(_drpcRetryTimer);
-  if (_drpcClient) { try { _drpcClient.destroy(); } catch {} }
   if (widgetWindow && !widgetWindow.isDestroyed()) { try { widgetWindow.destroy(); } catch {} }
 });
 

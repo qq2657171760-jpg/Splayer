@@ -219,6 +219,12 @@ export function LyricsPanel({ open, onOpenChange }: LyricsPanelProps) {
       if (lyrics.lines[i].time <= currentTime + 0.3) activeIdx = i; else break;
     }
   }
+  useEffect(() => {
+    let line = "";
+    if (lyrics.status === "synced" && activeIdx >= 0) line = lyrics.lines[activeIdx]?.text ?? "";
+    else if (lyrics.status === "plain") line = lyrics.text.split(/\\r?\\n/).find((item) => item.trim()) ?? "";
+    window.dispatchEvent(new CustomEvent("splayer-lyrics-line", { detail: { line } }));
+  }, [lyrics, activeIdx]);
 
   useEffect(() => {
     if (activeLineRef.current) activeLineRef.current.scrollIntoView({ behavior: "smooth", block: "center" });

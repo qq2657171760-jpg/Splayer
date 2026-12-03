@@ -22,7 +22,6 @@ import {
   Plus,
   RefreshCw,
   ScanSearch,
-  Scissors,
   Search,
   Settings,
   Tags,
@@ -101,7 +100,7 @@ interface PlaylistProps {
   onOpenShortcuts?: () => void;
   miniMode?: boolean;
   onToggleMini?: () => void;
-  onOpenEditor?: (track: Track) => void;
+  onOpenSift?: () => void;
 }
 
 export function Playlist({
@@ -115,7 +114,7 @@ export function Playlist({
   onOpenShortcuts,
   miniMode,
   onToggleMini,
-  onOpenEditor,
+  onOpenSift,
 }: PlaylistProps = {}) {
   const { buttonVisibility: bv } = usePlayer();
 
@@ -220,7 +219,7 @@ export function Playlist({
             aria-label="Shortcuts">
             <Keyboard className="w-4 h-4" />
           </Button>
-          {onOpenEditor && <EditorSidebarButton onOpenEditor={onOpenEditor} />}
+          {onOpenSift && <SiftSidebarButton onOpenSift={onOpenSift} />}
         </div>
       )}
       <div className={cn(
@@ -321,7 +320,7 @@ export function Playlist({
           exit={shouldAnimate ? { opacity: 0, y: -4 } : { opacity: 1, y: 0 }}
           transition={{ duration: 0.2, ease: "easeOut" }}
         >
-          {view.kind === "library" && <LibraryView onOpenEditor={onOpenEditor} />}
+          {view.kind === "library" && <LibraryView />}
           {view.kind === "queue" && <QueueView />}
           {view.kind === "podcasts" && <PodcastsView />}
           {view.kind === "books" && <BooksView />}
@@ -349,24 +348,22 @@ export function Playlist({
   );
 }
 
-function EditorSidebarButton({ onOpenEditor }: { onOpenEditor: (track: Track) => void }) {
-  const { currentTrack } = usePlayer();
+function SiftSidebarButton({ onOpenSift }: { onOpenSift: () => void }) {
   return (
     <Button
       size="icon"
       variant="ghost"
-      onClick={() => { if (currentTrack) onOpenEditor(currentTrack); }}
-      disabled={!currentTrack}
+      onClick={onOpenSift}
       className="h-8 w-8 text-muted-foreground"
-      aria-label="Open in Editor"
-      title={currentTrack ? `Edit "${currentTrack.title}" in Splayer Editor` : "Play a track to edit it"}
+      aria-label="Open Sift application capture"
+      title="Open Sift application capture"
     >
-      <Scissors className="w-4 h-4" />
+      <Mic2 className="w-4 h-4" />
     </Button>
   );
 }
 
-function LibraryView({ onOpenEditor }: { onOpenEditor?: (track: Track) => void }) {
+function LibraryView() {
   const {
     tracks,
     playlists,
@@ -818,15 +815,6 @@ function LibraryView({ onOpenEditor }: { onOpenEditor?: (track: Track) => void }
                         <FolderOpen className="w-4 h-4 mr-2" />
                         Show in Folder
                       </ContextMenuItem>
-                      {onOpenEditor && (
-                        <>
-                          <ContextMenuSeparator />
-                          <ContextMenuItem onClick={() => onOpenEditor(t)}>
-                            <Scissors className="w-4 h-4 mr-2" />
-                            Edit in Splayer Editor
-                          </ContextMenuItem>
-                        </>
-                      )}
                       <ContextMenuSeparator />
                       <ContextMenuItem
                         onClick={() => removeTrack(t.id)}

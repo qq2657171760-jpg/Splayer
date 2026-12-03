@@ -1,9 +1,9 @@
 'use strict';
-var state={title:'',artist:'',coverUrl:null,isPlaying:false,duration:0,position:0,sentAt:0};
+var state={title:'',artist:'',coverUrl:null,isPlaying:false,duration:0,position:0,sentAt:0,lyricLine:''};
 var elIdle=document.getElementById('idle');
 var elTi=document.getElementById('ti');
 var elTtl=document.getElementById('ttl');
-var elSub=document.getElementById('sub');
+var elSub=document.getElementById('sub');\nvar elLyric=document.getElementById('lyric');
 var elImg=document.getElementById('art-img');
 var elPh=document.getElementById('art-ph');
 var elIcP=document.getElementById('ico-p');
@@ -29,7 +29,7 @@ function applyState(){
   var has=!!state.title;
   elIdle.style.display=has?'none':'block';
   elTi.style.display=has?'block':'none';
-  if(has){elTtl.textContent=state.title;elSub.textContent=state.artist||'Unknown artist';}
+  if(has){elTtl.textContent=state.title;elSub.textContent=state.artist||'Unknown artist';}\n  var lyric=String(state.lyricLine||'').trim();\n  elLyric.textContent=lyric;\n  elLyric.classList.toggle('empty',!lyric);
   if(state.coverUrl){
     elImg.src=state.coverUrl;elImg.style.display='block';elPh.style.display='none';
   } else {elImg.style.display='none';elPh.style.display='block';}
@@ -68,16 +68,19 @@ window.electronAPI.onWidgetMoved(function(pos){
   },300);
 });
 
-// Restore saved position
-try{
-  var saved=localStorage.getItem('widget-pos');
-  if(saved){
-    var p=JSON.parse(saved);
-    if(typeof p.x==='number'&&typeof p.y==='number'){
-      window.electronAPI.widgetInitPosition(p);
+// On Windows keep the requested lower-left docking position. Other desktop
+// platforms retain the user's saved draggable position.
+if(window.electronAPI.platform!=='win32'){
+  try{
+    var saved=localStorage.getItem('widget-pos');
+    if(saved){
+      var p=JSON.parse(saved);
+      if(typeof p.x==='number'&&typeof p.y==='number'){
+        window.electronAPI.widgetInitPosition(p);
+      }
     }
-  }
-}catch(e){}
+  }catch(e){}
+}
 
 // Start RAF loop
 rafId=requestAnimationFrame(tick);

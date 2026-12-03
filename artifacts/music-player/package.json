@@ -10,12 +10,12 @@
     "build:desktop": "node scripts/build-desktop.mjs",
     "serve": "vite preview --config vite.config.ts --host 0.0.0.0",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "start": "pnpm run build:desktop && electron . --no-sandbox",
-    "electron": "pnpm run build:desktop && electron . --no-sandbox",
+    "start": "node scripts/build-sift.mjs && pnpm run build:desktop && electron . --no-sandbox",
+    "electron": "node scripts/build-sift.mjs && pnpm run build:desktop && electron . --no-sandbox",
     "dist:linux": "pnpm run build:desktop && electron-builder --linux AppImage --x64",
-    "dist:win": "node scripts/build-wasapi.mjs && node scripts/prepare-win.mjs && pnpm run build:desktop && electron-builder --win nsis --x64",
-    "build:win": "node scripts/build-wasapi.mjs && node scripts/prepare-win.mjs && pnpm run build:desktop && electron-builder --win nsis --x64",
-    "build:portable": "node scripts/build-wasapi.mjs && node scripts/prepare-win.mjs && pnpm run build:desktop && electron-builder --win portable --x64",
+    "dist:win": "node scripts/build-wasapi.mjs && node scripts/build-sift.mjs && node scripts/prepare-win.mjs && pnpm run build:desktop && electron-builder --win nsis --x64",
+    "build:win": "node scripts/build-wasapi.mjs && node scripts/build-sift.mjs && node scripts/prepare-win.mjs && pnpm run build:desktop && electron-builder --win nsis --x64",
+    "build:portable": "node scripts/build-wasapi.mjs && node scripts/build-sift.mjs && node scripts/prepare-win.mjs && pnpm run build:desktop && electron-builder --win portable --x64",
     "build:android": "BASE_PATH=./ PORT=5173 vite build --config vite.config.ts && cap sync android",
     "open:android": "cap open android"
   },
@@ -58,6 +58,10 @@
         {
           "from": "resources/wasapi/splayer-wasapi.exe",
           "to": "wasapi/splayer-wasapi.exe"
+        },
+        {
+          "from": "resources/sift",
+          "to": "sift"
         }
       ],
       "target": [
@@ -180,7 +184,6 @@
     "@tanstack/react-virtual": "^3.13.24",
     "astral-regex": "^2.0.0",
     "browser-id3-writer": "^6.3.1",
-    "discord-rpc": "^4.0.1",
     "dotenv": "^17.4.2",
     "idb": "^8.0.3",
     "jsmediatags": "^3.9.7",
