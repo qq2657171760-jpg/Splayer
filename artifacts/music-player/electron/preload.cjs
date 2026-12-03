@@ -133,11 +133,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
   /** Update the active lyric line in the floating mini-player. */
   updateWidgetLyrics: (line) => ipcRenderer.send("update-widget-lyrics", line),
 
-  /** Update the active lyric line in the floating mini-player. */
-  updateWidgetLyrics: (line) => ipcRenderer.send("update-widget-lyrics", line),
-
-  /** Push current playback state to the mini widget. */
+  /** Push track metadata and current state to the mini widget. */
   updateWidgetState: (state) => ipcRenderer.send("update-widget-state", state),
+
+  /** Update only the timeline without sending cover art again. */
+  updateWidgetPosition: (timeline) => ipcRenderer.send("update-widget-position", timeline),
 
   /** Send a control action from the widget (play-pause / prev / next / seek). */
   widgetAction: (action) => ipcRenderer.send("widget-action", action),
