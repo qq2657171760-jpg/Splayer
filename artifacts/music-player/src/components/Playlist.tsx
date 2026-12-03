@@ -118,6 +118,7 @@ export function Playlist({
   onOpenSift,
 }: PlaylistProps = {}) {
   const { buttonVisibility: bv } = usePlayer();
+  const { t } = useI18n();
 
   // Tailwind grid-cols classes — computed from which tabs are currently visible
   const GRID_COLS = ["", "", "grid-cols-2", "grid-cols-3", "grid-cols-4", "grid-cols-5"] as const;
@@ -164,11 +165,11 @@ export function Playlist({
               variant={miniMode ? "default" : "ghost"}
               className="gap-2 mr-1"
               onClick={onToggleMini}
-              title={miniMode ? "Return to full player (P)" : "Switch to mini player (P)"}
+              title={t(miniMode ? "Return to full player (P)" : "Switch to mini player (P)")}
             >
               {miniMode
-                ? <><Maximize2 className="w-3.5 h-3.5" /> Full Player</>
-                : <><Minimize2 className="w-3.5 h-3.5" /> Mini Player</>}
+                ? <><Maximize2 className="w-3.5 h-3.5" /> {t("Full Player")}</>
+                : <><Minimize2 className="w-3.5 h-3.5" /> {t("Mini Player")}</>}
             </Button>
           )}
           <DropdownMenu>
