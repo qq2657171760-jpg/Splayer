@@ -200,6 +200,9 @@ const messages: Record<string, { cn: string; en: string }> = {
   "Select a valid .sift-pcm recovery file.": { cn: "请选择有效的 .sift-pcm 恢复文件。", en: "Select a valid .sift-pcm recovery file." },
   "Sift service exited unexpectedly": { cn: "Sift 服务意外退出", en: "Sift service exited unexpectedly" },
   "Sift request timed out": { cn: "Sift 请求超时", en: "Sift request timed out" },
+  "Exit code": { cn: "退出代码", en: "Exit code" },
+  "Recovery PCM files were preserved": { cn: "恢复用 PCM 文件已保留", en: "Recovery PCM files were preserved" },
+  "Recovery PCM": { cn: "恢复 PCM 文件", en: "Recovery PCM" },
 };
 
 export function getInitialLanguage(): AppLanguage {
