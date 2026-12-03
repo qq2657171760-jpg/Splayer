@@ -21,7 +21,8 @@ if (-not (Test-Path (Join-Path $codecRoot 'flac.exe')) -or
   }
   if (Test-Path $tempRoot) { Remove-Item $tempRoot -Recurse -Force }
   New-Item -ItemType Directory -Path $tempRoot -Force | Out-Null
-  Expand-Archive -LiteralPath $archive -DestinationPath $tempRoot -Force
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  [System.IO.Compression.ZipFile]::ExtractToDirectory($archive, $tempRoot)
   $upstream = Get-ChildItem -LiteralPath $tempRoot -Directory | Select-Object -First 1
   if (-not $upstream) { throw 'The pinned Sift source archive did not contain its root folder.' }
 

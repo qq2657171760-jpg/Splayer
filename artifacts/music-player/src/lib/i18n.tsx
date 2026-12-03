@@ -96,6 +96,7 @@ const messages: Record<string, { cn: string; en: string }> = {
   "Audio active": { cn: "正在输出音频", en: "Audio active" },
   "Scanning running applications...": { cn: "正在扫描运行中的应用程序……", en: "Scanning running applications..." },
   "No application processes were found. Select Refresh to retry.": { cn: "未找到可用的应用进程。点击刷新重试。", en: "No application processes were found. Select Refresh to retry." },
+  "No application processes found. Select Refresh to retry.": { cn: "未找到可用的应用进程。点击刷新重试。", en: "No application processes found. Select Refresh to retry." },
   "No eligible application processes were found.": { cn: "没有找到可录制的应用进程。", en: "No eligible application processes were found." },
   "Output": { cn: "输出", en: "Output" },
   "PCM24 · 48 kHz · stereo capture. Lossless formats preserve the captured PCM.": { cn: "PCM24 · 48 kHz · 立体声采集。无损格式会保留捕获到的 PCM 数据。", en: "PCM24 · 48 kHz · stereo capture. Lossless formats preserve the captured PCM." },

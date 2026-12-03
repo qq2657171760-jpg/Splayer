@@ -90,7 +90,8 @@ Play your local music, download from YouTube, stream Spotify playlists, follow l
 - Dynamic colors pulled from album art
 
 **Other**
-- Mini player docked to the lower-left of the Windows desktop, with lyrics and previous / play-pause / next controls\n- Floating video player
+- Mini player docked to the lower-left of the Windows desktop, with lyrics and previous / play-pause / next controls
+- Floating video player
 - Customizable player buttons — hide any control you don't use
 - Media keys work even when minimized
 - Auto-backup and restore
@@ -108,7 +109,9 @@ Play your local music, download from YouTube, stream Spotify playlists, follow l
 
 👉 **[Download latest release](https://github.com/yoyoevoo/Splayer/releases/latest)**
 
-**Windows build note:** The development build requires the .NET 10 SDK. The distributed Windows installer includes the self-contained Sift process-capture service.\n\n**Linux setup:**
+**Windows build note:** The development build requires the .NET 10 SDK. The distributed Windows installer includes the self-contained Sift process-capture service.
+
+**Linux setup:**
 ```bash
 cd ~/Downloads
 chmod +x Splayer-0.2.0.AppImage
