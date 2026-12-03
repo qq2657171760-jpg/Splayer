@@ -1,5 +1,5 @@
 'use strict';
-var state={title:'',artist:'',coverUrl:null,isPlaying:false,duration:0,position:0,sentAt:0,lyricLine:''};
+var state={title:'',artist:'',coverUrl:null,isPlaying:false,duration:0,position:0,sentAt:0,lyricLine:'',language:'cn'};
 var elIdle=document.getElementById('idle');
 var elTi=document.getElementById('ti');
 var elTtl=document.getElementById('ttl');
