@@ -1,6 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $musicPlayer = Split-Path $PSScriptRoot -Parent
-$nativeRoot = Join-Path $musicPlayer 'native/sift'
+$repoRoot = Split-Path $musicPlayer -Parent
+$nativeRoot = Join-Path $repoRoot 'native/sift'
 $project = Join-Path $nativeRoot 'Sift.Service/Sift.Service.csproj'
 $resources = Join-Path $musicPlayer 'resources/sift'
 $sourceCommit = 'ec7c773bd7debe19caa46fb99844bd71c11ab016'
