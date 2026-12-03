@@ -430,6 +430,20 @@ export default function Player() {
                 <EmptyState />
               )}
 
+              {/* Keep the Windows mini player inside the active primary page.
+                  This anchors it to HomeDashboard/NowPlaying instead of the
+                  outer app shell, so it follows the page layout and resizes
+                  with the Splayer window. */}
+              <AnimatePresence>
+                {isWin32 && embeddedMiniOpen && (
+                  <MiniPlayer
+                    embedded
+                    onExpand={() => { setEmbeddedMiniOpen(false); setMiniMode(false); }}
+                    onHide={() => setEmbeddedMiniOpen(false)}
+                  />
+                )}
+              </AnimatePresence>
+
               {/* Toggle chevron — only in full-player mode.
                   In mini-mode effectiveSidebarOpen forces the sidebar open so
                   the "Full Player" navigation button stays accessible. */}
@@ -480,8 +494,8 @@ export default function Player() {
                     onOpenAppearance={() => setAppearanceOpen(true)}
                     onOpenSettings={() => setSettingsOpen(true)}
                     onOpenShortcuts={() => setShortcutsOpen(true)}
-                    miniMode={miniMode}
-                    onToggleMini={() => setMiniMode(!miniMode)}
+                    miniMode={embeddedMiniOpen}
+                    onToggleMini={() => setEmbeddedMiniOpen((open) => !open)}
                     onOpenSift={platformAPI?.platform === "win32" ? () => setSiftOpen(true) : undefined}
                   />
                 </ErrorBoundary>
@@ -498,17 +512,6 @@ export default function Player() {
       <AnimatePresence>
         {isAndroid && miniMode && hasTracks && (
           <MiniPlayer onExpand={() => setMiniMode(false)} />
-        )}
-      </AnimatePresence>
-
-      {/* Windows mini player is embedded inside the main window, docked to its lower-left corner. */}
-      <AnimatePresence>
-        {isWin32 && embeddedMiniOpen && (
-          <MiniPlayer
-            embedded
-            onExpand={() => { setEmbeddedMiniOpen(false); setMiniMode(false); }}
-            onHide={() => setEmbeddedMiniOpen(false)}
-          />
         )}
       </AnimatePresence>
 
