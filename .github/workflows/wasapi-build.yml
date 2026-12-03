@@ -8,6 +8,7 @@ on:
     paths:
       - "artifacts/music-player/native/wasapi/**"
       - "artifacts/music-player/native/sift/**"
+      - "native/sift/**"
       - "artifacts/music-player/scripts/build-sift.*"
       - "artifacts/music-player/scripts/build-wasapi.mjs"
       - "artifacts/music-player/src/**"
