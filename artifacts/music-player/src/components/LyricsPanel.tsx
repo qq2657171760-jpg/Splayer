@@ -84,9 +84,10 @@ function fmtDuration(secs?: number) {
 interface LyricsPanelProps {
   open: boolean;
   onOpenChange: (o: boolean) => void;
+  renderOverlay?: boolean;
 }
 
-export function LyricsPanel({ open, onOpenChange }: LyricsPanelProps) {
+export function LyricsPanel({ open, onOpenChange, renderOverlay = true }: LyricsPanelProps) {
   const { currentTrack, currentTime, seek } = usePlayer();
   const [lyrics, setLyrics] = useState<LyricsState>({ status: "idle" });
   const [fetchedFor, setFetchedFor] = useState<string | null>(null);
@@ -232,7 +233,7 @@ export function LyricsPanel({ open, onOpenChange }: LyricsPanelProps) {
 
   const resultCount = lyrics.status === "results" ? lyrics.results.length : lyrics.status === "synced" || lyrics.status === "plain" ? 1 : 0;
 
-  if (!open) return null;
+  if (!open || !renderOverlay) return null;
 
   return (
     <div className="absolute inset-0 rounded-2xl overflow-hidden flex flex-col" style={{ zIndex: 5 }}>
