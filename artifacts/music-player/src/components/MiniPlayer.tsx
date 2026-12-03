@@ -73,6 +73,8 @@ export function MiniPlayer({ onExpand, embedded = false, onHide }: MiniPlayerPro
 
   // Keep the last synchronized lyric line while the home dashboard is visible.
   useEffect(() => {
+    const currentLine = (window as Window & { __splayerCurrentLyricLine?: string }).__splayerCurrentLyricLine;
+    if (typeof currentLine === "string") setLyricLine(currentLine);
     const handleLyrics = (event: Event) => {
       const line = (event as CustomEvent<{ line?: string }>).detail?.line;
       setLyricLine(typeof line === "string" ? line.trim() : "");
