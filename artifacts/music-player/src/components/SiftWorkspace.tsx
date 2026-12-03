@@ -36,6 +36,16 @@ function formatBytes(value: number) {
   if (!Number.isFinite(value) || value <= 0) return "0 MB";
   return value >= 1024 ** 3 ? (value / 1024 ** 3).toFixed(2) + " GB" : (value / 1024 ** 2).toFixed(2) + " MB";
 }
+
+function localizeSiftError(message: string, t: (value: string) => string): string {
+  const timeout = message.match(/^Sift request timed out:\s*(.*)$/);
+  if (timeout) return t("Sift request timed out") + ": " + timeout[1];
+  const exited = message.match(/^Sift service exited \(code (\d+)\)\. Recovery PCM sidecars are preserved\.?$/);
+  if (exited) return t("Sift service exited unexpectedly") + " (" + t("Exit code") + " " + exited[1] + "; " + t("Recovery PCM files were preserved") + ")";
+  const recovery = message.match(/^(.*?) \(Recovery PCM: (.+)\)$/);
+  if (recovery) return localizeSiftError(recovery[1], t) + " (" + t("Recovery PCM") + ": " + recovery[2] + ")";
+  return t(message);
+}
 function loadSettings(): { folder: string; format: CaptureFormat; bitrateKbps: number; options: DetectionOptions } {
   try {
     const value = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
@@ -90,7 +100,7 @@ export function SiftWorkspace({ onClose }: { onClose: () => void }) {
       setSelectedPid((current) => result.apps.some((app) => app.pid === current) ? current : result.apps[0]?.pid ?? null);
       if (!result.apps.length) setNotice(t("No eligible application processes were found."));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(localizeSiftError(e instanceof Error ? e.message : String(e), t));
     } finally {
       setLoadingApps(false);
     }
@@ -102,7 +112,7 @@ export function SiftWorkspace({ onClose }: { onClose: () => void }) {
       const value = await platformAPI.siftStatus();
       setStatus(value);
       if (value.recoveryPath) setRecoveryPath(value.recoveryPath);
-      if (value.error) setError(value.error);
+      if (value.error) setError(localizeSiftError(value.error, t));
       if ((value.sourceExited || value.error) && value.recording && !autoStopRef.current) {
         autoStopRef.current = true;
         setNotice(t("The source application exited. Finalizing the captured audio."));
@@ -111,11 +121,11 @@ export function SiftWorkspace({ onClose }: { onClose: () => void }) {
           if (stopped?.results?.length) setResults(stopped.results);
           setStatus({ ...value, recording: false });
         } catch (e) {
-          setError(e instanceof Error ? e.message : String(e));
+          setError(localizeSiftError(e instanceof Error ? e.message : String(e), t));
         }
       }
     } catch (e) {
-      if (recording) setError(e instanceof Error ? e.message : String(e));
+      if (recording) setError(localizeSiftError(e instanceof Error ? e.message : String(e), t));
     }
   }, [recording, t]);
 
@@ -135,7 +145,7 @@ export function SiftWorkspace({ onClose }: { onClose: () => void }) {
       const selected = await platformAPI?.showFolderDialog?.();
       if (selected) setFolder(selected);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(localizeSiftError(e instanceof Error ? e.message : String(e), t));
     }
   };
 
@@ -154,7 +164,7 @@ export function SiftWorkspace({ onClose }: { onClose: () => void }) {
       setNotice(t("Capture started. Stop to finalize silence trimming and exports."));
     } catch (e) {
       const failure = e as Error & { recoveryPath?: string };
-      setError(failure.message || String(e));
+      setError(localizeSiftError(failure.message || String(e), t));
       if (failure.recoveryPath) setRecoveryPath(failure.recoveryPath);
     } finally {
       setBusy(false);
@@ -172,7 +182,7 @@ export function SiftWorkspace({ onClose }: { onClose: () => void }) {
       autoStopRef.current = false;
     } catch (e) {
       const failure = e as Error & { recoveryPath?: string };
-      setError(failure.message || String(e));
+      setError(localizeSiftError(failure.message || String(e), t));
       if (failure.recoveryPath) setRecoveryPath(failure.recoveryPath);
       await loadStatus();
     } finally {
@@ -191,7 +201,7 @@ export function SiftWorkspace({ onClose }: { onClose: () => void }) {
       setNotice(t("Recovery export completed. The original PCM recovery source was preserved."));
       setRecoveryPath(rawPath);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(localizeSiftError(e instanceof Error ? e.message : String(e), t));
     } finally {
       setBusy(false);
     }
@@ -200,12 +210,12 @@ export function SiftWorkspace({ onClose }: { onClose: () => void }) {
   const openFile = async (filePath: string) => {
     try {
       const result = await platformAPI?.siftOpenFile?.(filePath);
-      if (result && !result.success) setError(result.error || t("Could not open the audio file."));
-    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+      if (result && !result.success) setError(result.error ? localizeSiftError(result.error, t) : t("Could not open the audio file."));
+    } catch (e) { setError(localizeSiftError(e instanceof Error ? e.message : String(e), t)); }
   };
   const showFile = async (filePath: string) => {
     try { await platformAPI?.siftShowInFolder?.(filePath); }
-    catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    catch (e) { setError(localizeSiftError(e instanceof Error ? e.message : String(e), t)); }
   };
 
   return (
