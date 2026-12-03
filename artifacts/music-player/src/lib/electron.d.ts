@@ -69,10 +69,16 @@ declare global {
         duration: number;
         position: number;
         sentAt: number;
+        language?: "cn" | "en";
       }) => void;
 
-      /** Update the active lyric line in the floating mini-player. */
-      updateWidgetLyrics?: (line: string) => void;
+      /** Update the widget progress timeline without re-sending artwork. */
+      updateWidgetPosition?: (timeline: {
+        position: number;
+        duration: number;
+        isPlaying: boolean;
+        sentAt: number;
+      }) => void;
 
       /** Update the active lyric line in the floating mini-player. */
       updateWidgetLyrics?: (line: string) => void;
