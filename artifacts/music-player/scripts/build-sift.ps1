@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $musicPlayer = Split-Path $PSScriptRoot -Parent
-$repoRoot = Split-Path $musicPlayer -Parent
+$repoRoot = Split-Path (Split-Path $musicPlayer -Parent) -Parent
 $nativeRoot = Join-Path $repoRoot 'native/sift'
 $project = Join-Path $nativeRoot 'Sift.Service/Sift.Service.csproj'
 $resources = Join-Path $musicPlayer 'resources/sift'
