@@ -100,6 +100,15 @@ export default function Player() {
       detail: { visible: embeddedMiniOpen },
     }));
   }, [embeddedMiniOpen]);
+
+  // Entering the Home Dashboard is the compact/home playback mode. On Windows,
+  // reveal the embedded controls automatically so playback stays attached to
+  // the active home page; the user can still hide them explicitly.
+  useEffect(() => {
+    if (platformAPI?.platform === "win32" && miniMode && tracks.length > 0) {
+      setEmbeddedMiniOpen(true);
+    }
+  }, [miniMode, tracks.length]);
   const [shortcutsOpen,   setShortcutsOpen]   = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [settingsOpen,   setSettingsOpen]   = useState(false);
