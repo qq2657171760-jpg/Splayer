@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { platformAPI, currentPlatform } from "@/lib/platform-api";
-import { ChevronDown, ChevronLeft, ChevronRight, Music, Mic2, Youtube, Palette, Settings, Upload } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Music, Mic2, Youtube, Palette, Settings, Upload, PictureInPicture2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -324,8 +324,22 @@ export default function Player() {
             {isWin32 && (
               <Button
                 size="sm"
+                variant={embeddedMiniOpen ? "secondary" : "outline"}
+                className="ml-auto mr-2 gap-2"
+                onClick={() => setEmbeddedMiniOpen((open) => !open)}
+                aria-label={t(embeddedMiniOpen ? "Hide mini player" : "Show mini player")}
+                title={t(embeddedMiniOpen ? "Hide mini player" : "Show mini player")}
+                data-testid="button-toggle-mini-player"
+              >
+                <PictureInPicture2 className="h-4 w-4" />
+                {t("Mini player")}
+              </Button>
+            )}
+            {isWin32 && (
+              <Button
+                size="sm"
                 variant="outline"
-                className="ml-auto gap-2 border-primary/30 text-primary hover:bg-primary/10"
+                className="gap-2 border-primary/30 text-primary hover:bg-primary/10"
                 onClick={() => setSiftOpen(true)}
                 aria-label={t("Sift application capture")}
                 title={t("Sift application capture")}
