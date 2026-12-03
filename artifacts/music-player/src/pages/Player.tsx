@@ -26,6 +26,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { DownloadQueueButton } from "@/components/DownloadQueuePanel";
 import { SiftWorkspace } from "@/components/SiftWorkspace";
 import { MiniPlayer } from "@/components/MiniPlayer";
+import { LyricsPanel } from "@/components/LyricsPanel";
 import { useI18n } from "@/lib/i18n";
 
 
@@ -78,6 +79,12 @@ export default function Player() {
   const [siftOpen, setSiftOpen] = useState(false);
   const [embeddedMiniOpen, setEmbeddedMiniOpen] = useState(false);
   const { t } = useI18n();
+
+  useEffect(() => {
+    const openSift = () => setSiftOpen(true);
+    window.addEventListener("splayer-open-sift", openSift);
+    return () => window.removeEventListener("splayer-open-sift", openSift);
+  }, []);
 
   useEffect(() => {
     const handleToggle = (event: Event) => {
@@ -504,6 +511,11 @@ export default function Player() {
           />
         )}
       </AnimatePresence>
+
+      {/* Keep lyric lookup alive while the Windows mini-player is visible, including on HomeDashboard. */}
+      {isWin32 && embeddedMiniOpen && hasTracks && (
+        <LyricsPanel open onOpenChange={() => {}} renderOverlay={false} />
+      )}
 
       {/* ── Drag overlay ──────────────────────────────────────────────── */}
       <AnimatePresence>
