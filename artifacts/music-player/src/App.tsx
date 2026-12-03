@@ -10,6 +10,7 @@ import { TourOverlay } from "@/components/TourOverlay";
 import { FloatingDownloadBadge } from "@/components/FloatingDownloadBadge";
 import { platformAPI, currentPlatform } from "@/lib/platform-api";
 import { trackCoverUrl } from "@/lib/types";
+import { useI18n } from "@/lib/i18n";
 
 /** Convert any cover URL (blob:, data:, http) to a data URL safe for cross-window IPC. */
 async function coverToDataUrl(url: string | undefined): Promise<string | null> {
@@ -63,6 +64,7 @@ function TrayBridge() {
     currentTime,
   } = usePlayer();
   const api = platformAPI;
+  const { language } = useI18n();
 
   const currentTimeRef = useRef(0);
   currentTimeRef.current = currentTime;
@@ -128,6 +130,7 @@ function TrayBridge() {
         duration: currentTrack?.duration ?? 0,
         position: currentTimeRef.current,
         sentAt: Date.now(),
+        language,
       });
       // Push to MPRIS (Linux) / SMTC (Windows)
       (api as any)?.updateOsMedia?.({
@@ -141,7 +144,18 @@ function TrayBridge() {
       });
     })();
     return () => { cancelled = true; };
-  }, [currentTrack, isPlaying]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [currentTrack, isPlaying, language]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Keep the widget timeline synchronized with HomeDashboard and the main player,
+  // including seeks and pause/resume. Avoid re-reading artwork on each tick.
+  useEffect(() => {
+    api?.updateWidgetPosition?.({
+      position: currentTimeRef.current,
+      duration: currentTrack?.duration ?? 0,
+      isPlaying,
+      sentAt: Date.now(),
+    });
+  }, [currentTime, currentTrack?.duration, isPlaying]);
 
   useEffect(() => {
     api?.updateWidgetLyrics?.(lyricLine);
