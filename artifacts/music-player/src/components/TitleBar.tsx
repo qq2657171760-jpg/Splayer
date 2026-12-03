@@ -1,15 +1,39 @@
 import { useEffect, useState } from "react";
 import { Minus, PictureInPicture2, Square, X } from "lucide-react";
 import { platformAPI } from "@/lib/platform-api";
+import { useI18n } from "@/lib/i18n";
 
 export function TitleBar() {
   const api = platformAPI;
+  const { t } = useI18n();
   const [widgetOpen, setWidgetOpen] = useState(false);
 
   useEffect(() => {
+    if (api?.platform === "win32") return;
     const unsub = api?.onMiniWidgetVisibility?.((d) => setWidgetOpen(d.visible));
     return () => unsub?.();
   }, [api]);
+
+  useEffect(() => {
+    const handleVisibility = (event: Event) => {
+      const visible = (event as CustomEvent<{ visible?: boolean }>).detail?.visible;
+      if (typeof visible === "boolean") setWidgetOpen(visible);
+    };
+    window.addEventListener("splayer-mini-player-visibility", handleVisibility);
+    return () => window.removeEventListener("splayer-mini-player-visibility", handleVisibility);
+  }, []);
+
+  const toggleMiniPlayer = () => {
+    if (api?.platform === "win32") {
+      const visible = !widgetOpen;
+      setWidgetOpen(visible);
+      window.dispatchEvent(new CustomEvent("splayer-mini-player-toggle", {
+        detail: { visible },
+      }));
+      return;
+    }
+    api?.toggleMiniWidget?.();
+  };
 
   return (
     <div
@@ -25,8 +49,9 @@ export function TitleBar() {
       >
         <button
           data-testid="button-mini-player"
-          onClick={() => api?.toggleMiniWidget?.()}
-          title={widgetOpen ? "Hide mini player" : "Show mini player"}
+          onClick={toggleMiniPlayer}
+          title={t(widgetOpen ? "Hide mini player" : "Show mini player")}
+          aria-label={t(widgetOpen ? "Hide mini player" : "Show mini player")}
           className={`w-8 h-7 flex items-center justify-center rounded hover:bg-white/10 transition-colors ${widgetOpen ? "text-primary" : "text-foreground/50 hover:text-foreground"}`}
         >
           <PictureInPicture2 className="w-3.5 h-3.5" />
@@ -34,18 +59,24 @@ export function TitleBar() {
         <button
           onClick={() => api?.minimizeWindow?.()}
           className="w-8 h-7 flex items-center justify-center rounded hover:bg-white/10 transition-colors text-foreground/50 hover:text-foreground"
+          aria-label={t("Minimize")}
+          title={t("Minimize")}
         >
           <Minus className="w-3.5 h-3.5" />
         </button>
         <button
           onClick={() => api?.maximizeWindow?.()}
           className="w-8 h-7 flex items-center justify-center rounded hover:bg-white/10 transition-colors text-foreground/50 hover:text-foreground"
+          aria-label={t("Maximize")}
+          title={t("Maximize")}
         >
           <Square className="w-3.5 h-3.5" />
         </button>
         <button
           onClick={() => api?.closeWindow?.()}
           className="w-8 h-7 flex items-center justify-center rounded hover:bg-red-500/80 transition-colors text-foreground/50 hover:text-white"
+          aria-label={t("Close")}
+          title={t("Close")}
         >
           <X className="w-3.5 h-3.5" />
         </button>
