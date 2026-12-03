@@ -75,7 +75,7 @@ export function MiniPlayer({ onExpand, embedded = false, onHide }: MiniPlayerPro
   useEffect(() => {
     const handleLyrics = (event: Event) => {
       const line = (event as CustomEvent<{ line?: string }>).detail?.line;
-      if (typeof line === "string" && line.trim()) setLyricLine(line.trim());
+      setLyricLine(typeof line === "string" ? line.trim() : "");
     };
     window.addEventListener("splayer-lyrics-line", handleLyrics);
     return () => window.removeEventListener("splayer-lyrics-line", handleLyrics);
