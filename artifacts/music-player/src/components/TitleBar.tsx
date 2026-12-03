@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Minus, PictureInPicture2, Square, X } from "lucide-react";
+import { Minus, Mic2, PictureInPicture2, Square, X } from "lucide-react";
 import { platformAPI } from "@/lib/platform-api";
 import { useI18n } from "@/lib/i18n";
 
@@ -47,6 +47,18 @@ export function TitleBar() {
         className="flex items-center gap-0.5"
         style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}
       >
+        {api?.platform === "win32" && (
+          <button
+            data-testid="button-sift-capture"
+            onClick={() => window.dispatchEvent(new CustomEvent("splayer-open-sift"))}
+            title={t("Sift capture")}
+            aria-label={t("Sift capture")}
+            className="h-7 px-2 flex items-center gap-1.5 rounded border border-primary/25 bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+          >
+            <Mic2 className="w-3.5 h-3.5" />
+            <span className="text-[11px] font-medium">{t("Sift capture")}</span>
+          </button>
+        )}
         <button
           data-testid="button-mini-player"
           onClick={toggleMiniPlayer}
