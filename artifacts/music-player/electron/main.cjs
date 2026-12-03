@@ -959,6 +959,21 @@ ipcMain.on("update-widget-state", (_event, state) => {
   }
 });
 
+// Timeline-only updates keep progress and seeking in sync without re-sending cover art.
+ipcMain.on("update-widget-position", (_event, timeline) => {
+  if (!timeline || typeof timeline !== "object") return;
+  _widgetLastState = {
+    ...(_widgetLastState || {}),
+    position: Number.isFinite(timeline.position) ? Math.max(0, timeline.position) : 0,
+    duration: Number.isFinite(timeline.duration) ? Math.max(0, timeline.duration) : 0,
+    isPlaying: Boolean(timeline.isPlaying),
+    sentAt: Number.isFinite(timeline.sentAt) ? timeline.sentAt : Date.now(),
+  };
+  if (widgetWindow && !widgetWindow.isDestroyed() && widgetWindow.isVisible()) {
+    widgetWindow.webContents.send("widget-state", _widgetLastState);
+  }
+});
+
 ipcMain.on("update-widget-lyrics", (_event, line) => {
   _widgetLastState = { ...(_widgetLastState || {}), lyricLine: typeof line === "string" ? line : "" };
   if (widgetWindow && !widgetWindow.isDestroyed() && widgetWindow.isVisible()) {
