@@ -3,7 +3,8 @@ var state={title:'',artist:'',coverUrl:null,isPlaying:false,duration:0,position:
 var elIdle=document.getElementById('idle');
 var elTi=document.getElementById('ti');
 var elTtl=document.getElementById('ttl');
-var elSub=document.getElementById('sub');\nvar elLyric=document.getElementById('lyric');
+var elSub=document.getElementById('sub');
+var elLyric=document.getElementById('lyric');
 var elImg=document.getElementById('art-img');
 var elPh=document.getElementById('art-ph');
 var elIcP=document.getElementById('ico-p');
@@ -11,6 +12,24 @@ var elIcPa=document.getElementById('ico-pa');
 var elFill=document.getElementById('prog-fill');
 var rafId=null;
 var saveTm=null;
+
+var widgetLabels={
+  cn:{idle:'暂无播放',unknownArtist:'未知艺术家',hide:'隐藏迷你播放器',previous:'上一首',playPause:'播放 / 暂停',next:'下一首',seek:'调整播放进度'},
+  en:{idle:'Nothing playing',unknownArtist:'Unknown artist',hide:'Hide mini player',previous:'Previous',playPause:'Play / Pause',next:'Next',seek:'Seek'}
+};
+function label(key){
+  var language=state.language==='cn'?'cn':'en';
+  return widgetLabels[language][key]||widgetLabels.en[key]||key;
+}
+function applyLabels(){
+  document.documentElement.lang=state.language==='cn'?'zh-CN':'en';
+  elIdle.textContent=label('idle');
+  document.getElementById('btn-x').title=label('hide');
+  document.getElementById('btn-prev').title=label('previous');
+  document.getElementById('btn-play').title=label('playPause');
+  document.getElementById('btn-next').title=label('next');
+  document.getElementById('prog-track').title=label('seek');
+}
 
 function calcPos(){
   if(!state.sentAt||!state.isPlaying) return state.position;
@@ -26,10 +45,14 @@ function tick(){
 }
 
 function applyState(){
+  applyLabels();
   var has=!!state.title;
   elIdle.style.display=has?'none':'block';
   elTi.style.display=has?'block':'none';
-  if(has){elTtl.textContent=state.title;elSub.textContent=state.artist||'Unknown artist';}\n  var lyric=String(state.lyricLine||'').trim();\n  elLyric.textContent=lyric;\n  elLyric.classList.toggle('empty',!lyric);
+  if(has){elTtl.textContent=state.title;elSub.textContent=state.artist||label('unknownArtist');}
+  var lyric=String(state.lyricLine||'').trim();
+  elLyric.textContent=lyric;
+  elLyric.classList.toggle('empty',!lyric);
   if(state.coverUrl){
     elImg.src=state.coverUrl;elImg.style.display='block';elPh.style.display='none';
   } else {elImg.style.display='none';elPh.style.display='block';}
@@ -56,7 +79,7 @@ document.getElementById('prog-track').addEventListener('click',function(e){
 
 // Receive state
 window.electronAPI.onWidgetState(function(s){
-  state=s;
+  state=Object.assign({},state,s||{});
   applyState();
 });
 
