@@ -126,13 +126,15 @@ export function MiniPlayer({ onExpand, embedded = false, onHide }: MiniPlayerPro
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.94, y: 10 }}
       transition={{ type: "spring", stiffness: 420, damping: 32 }}
+      data-testid={embedded ? "embedded-mini-player" : "floating-mini-player"}
       className={embedded ? "pointer-events-auto" : undefined}
       style={embedded ? {
         position: "absolute",
         left: 18,
-        bottom: 102,
+        bottom: 18,
         width: 356,
-        zIndex: 45,
+        maxWidth: "calc(100% - 36px)",
+        zIndex: 40,
         cursor: "default",
         userSelect: "none",
       } : {
