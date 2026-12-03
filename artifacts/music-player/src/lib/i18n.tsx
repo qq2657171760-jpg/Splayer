@@ -7,6 +7,19 @@ const originalText = new WeakMap<Node, { source: string; translated: string }>()
 const originalAttributes = new WeakMap<Element, Map<string, { source: string; translated: string }>>();
 
 const messages: Record<string, { cn: string; en: string }> = {
+  "Spotify download in progress — click to view": { cn: "Spotify 正在下载，点击查看进度", en: "Spotify download in progress — click to view" },
+  "Drop your music here": { cn: "将音乐文件拖放到此处", en: "Drop your music here" },
+  "Local listening room": { cn: "本地音乐空间", en: "Local listening room" },
+  "Open Sift application capture": { cn: "打开 Sift 应用音频采集", en: "Open Sift application capture" },
+  "Maximize": { cn: "最大化", en: "Maximize" },
+  "Minimize": { cn: "最小化", en: "Minimize" },
+  "Seek": { cn: "调整播放进度", en: "Seek" },
+  "Pause": { cn: "暂停", en: "Pause" },
+  "Play": { cn: "播放", en: "Play" },
+  "Next": { cn: "下一首", en: "Next" },
+  "Previous": { cn: "上一首", en: "Previous" },
+  "Nothing playing": { cn: "当前没有播放内容", en: "Nothing playing" },
+  "Return to full player": { cn: "返回完整播放器", en: "Return to full player" },
   "Settings": { cn: "设置", en: "Settings" },
   "Interface language": { cn: "界面语言", en: "Interface language" },
   "Choose the language used throughout Splayer.": { cn: "选择 Splayer 全局界面显示的语言。", en: "Choose the language used throughout Splayer." },
