@@ -51,8 +51,8 @@ export function TitleBar() {
           <button
             data-testid="button-sift-capture"
             onClick={() => window.dispatchEvent(new CustomEvent("splayer-open-sift"))}
-            title={t("Sift capture")}
-            aria-label={t("Sift capture")}
+            title={t("Open Sift application capture")}
+            aria-label={t("Open Sift application capture")}
             className="h-7 px-2 flex items-center gap-1.5 rounded border border-primary/25 bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
           >
             <Mic2 className="w-3.5 h-3.5" />
