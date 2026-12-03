@@ -483,7 +483,11 @@ export default function Player() {
       {/* Windows mini player is embedded inside the main window, docked to its lower-left corner. */}
       <AnimatePresence>
         {isWin32 && embeddedMiniOpen && (
-          <MiniPlayer embedded onExpand={() => setEmbeddedMiniOpen(false)} />
+          <MiniPlayer
+            embedded
+            onExpand={() => { setEmbeddedMiniOpen(false); setMiniMode(false); }}
+            onHide={() => setEmbeddedMiniOpen(false)}
+          />
         )}
       </AnimatePresence>
 
