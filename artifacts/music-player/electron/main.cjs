@@ -849,7 +849,6 @@ function createWindow() {
     win.on("maximize",   () => win.webContents.send("window-maximized"));
     win.on("unmaximize", () => win.webContents.send("window-unmaximized"));
     win.on("minimize",   () => {
-      win.webContents.send("window-minimized");
       showMiniWidgetWindow();
     });
     win.on("restore", () => hideMiniWidgetWindow());
