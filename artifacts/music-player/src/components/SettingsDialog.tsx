@@ -641,7 +641,6 @@ const BUTTON_DEFS: ButtonDef[] = [
   { key: "crossfade",    label: "Crossfade",             desc: "Blend between tracks with a crossfade" },
   { key: "volume",       label: "Volume",                desc: "Volume slider and mute button", desktopOnly: true },
   { key: "equalizer",    label: "Equalizer",             desc: "Open the EQ and audio effects panel" },
-  { key: "miniPlayer",   label: "Mini Player",           desc: "Switch to the compact player view", desktopOnly: true },
   { key: "lyrics",       label: "Lyrics",                desc: "Toggle the lyrics overlay on the album art", desktopOnly: true },
   { key: "queue",        label: "Queue",                 desc: "View and manage the playback queue" },
   { key: "podcasts",     label: "Podcasts",              desc: "Show or hide the Podcasts tab in the library", desktopOnly: true },
