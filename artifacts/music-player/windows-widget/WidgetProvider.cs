@@ -97,10 +97,10 @@ internal sealed class WidgetProvider : IWidgetProvider
                 { "type": "TextBlock", "text": "${progressText}", "size": "Small", "isSubtle": true }
               ],
               "actions": [
-                { "type": "Action.Execute", "title": "${previousLabel}", "verb": "previous" },
-                { "type": "Action.Execute", "title": "${playLabel}", "verb": "toggle" },
-                { "type": "Action.Execute", "title": "${nextLabel}", "verb": "next" },
-                { "type": "Action.Execute", "title": "${openLabel}", "verb": "open" }
+                { "type": "Action.Execute", "title": "${previousLabel}", "verb": "previous", "$when": "${$host.isUserContextAuthenticated}" },
+                { "type": "Action.Execute", "title": "${playLabel}", "verb": "toggle", "$when": "${$host.isUserContextAuthenticated}" },
+                { "type": "Action.Execute", "title": "${nextLabel}", "verb": "next", "$when": "${$host.isUserContextAuthenticated}" },
+                { "type": "Action.OpenUrl", "title": "${openLabel}", "url": "splayer://open" }
               ]
             }
             """;
