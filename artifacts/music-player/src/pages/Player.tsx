@@ -84,6 +84,19 @@ export default function Player() {
     return () => window.removeEventListener("splayer-open-sift", openSift);
   }, []);
 
+  // The Windows titlebar minimize control enters the in-app compact dashboard
+  // instead of minimizing the native window, keeping the embedded player visible.
+  useEffect(() => {
+    if (platformAPI?.platform !== "win32") return;
+    const enterMiniMode = () => {
+      if (tracks.length === 0) return;
+      setMiniMode(true);
+      setEmbeddedMiniOpen(true);
+    };
+    window.addEventListener("splayer-enter-mini-mode", enterMiniMode);
+    return () => window.removeEventListener("splayer-enter-mini-mode", enterMiniMode);
+  }, [tracks.length, setMiniMode]);
+
   useEffect(() => {
     if (platformAPI?.platform !== "win32") return;
     const handleWindowMinimize = () => {
