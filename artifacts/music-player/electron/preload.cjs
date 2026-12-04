@@ -212,6 +212,13 @@ contextBridge.exposeInMainWorld("electronAPI", {
   /** Minimize the Electron window (Windows custom titlebar). */
   minimizeWindow: () => ipcRenderer.send("window-minimize"),
 
+  /** Subscribe to native window minimization events. */
+  onWindowMinimized: (cb) => {
+    const handler = () => cb();
+    ipcRenderer.on("window-minimized", handler);
+    return () => ipcRenderer.removeListener("window-minimized", handler);
+  },
+
   /** Toggle maximize / restore the Electron window. */
   maximizeWindow: () => ipcRenderer.send("window-maximize"),
 
