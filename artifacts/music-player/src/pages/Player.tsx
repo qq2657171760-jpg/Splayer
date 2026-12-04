@@ -27,7 +27,6 @@ import { DownloadQueueButton } from "@/components/DownloadQueuePanel";
 import { SiftWorkspace } from "@/components/SiftWorkspace";
 import { MiniPlayer } from "@/components/MiniPlayer";
 import { LyricsPanel } from "@/components/LyricsPanel";
-import { useI18n } from "@/lib/i18n";
 
 
 function useWindowHeight() {
@@ -78,7 +77,6 @@ export default function Player() {
 
   const [siftOpen, setSiftOpen] = useState(false);
   const [embeddedMiniOpen, setEmbeddedMiniOpen] = useState(false);
-  const { t } = useI18n();
 
   useEffect(() => {
     const openSift = () => setSiftOpen(true);
