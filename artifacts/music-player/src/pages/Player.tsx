@@ -217,8 +217,8 @@ export default function Player() {
       height: winHeight + "px",
       paddingTop: isAndroid ? "env(safe-area-inset-top, 0px)" : undefined,
     }}>
-      {/* Spacer for Electron TitleBar — Android only (desktop rows sit flush at top) */}
-      {false && !isAndroid && <div className="h-9 w-full shrink-0" />}
+      {/* Reserve the custom titlebar height after removing the duplicate desktop header row. */}
+      {hasCustomTitleBar && <div className="h-9 w-full shrink-0" />}
       {wallpaper && (
         <div data-debug="wallpaper" className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
           <img
