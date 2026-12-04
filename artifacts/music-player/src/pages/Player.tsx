@@ -26,7 +26,6 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { DownloadQueueButton } from "@/components/DownloadQueuePanel";
 import { SiftWorkspace } from "@/components/SiftWorkspace";
 import { MiniPlayer } from "@/components/MiniPlayer";
-import { LyricsPanel } from "@/components/LyricsPanel";
 
 
 function useWindowHeight() {
@@ -180,7 +179,6 @@ export default function Player() {
   // Keep the compact dashboard wide; the embedded Mini Player owns playback controls.
   const effectiveSidebarOpen = sidebarOpen && !miniMode;
 
-  const isWin32 = typeof window !== 'undefined' && platformAPI?.platform === "win32";
   const isAndroid = currentPlatform === "android";
   // TitleBar now renders on all non-Android Electron platforms (frame:false everywhere).
   const hasCustomTitleBar = !isAndroid && !!platformAPI;
