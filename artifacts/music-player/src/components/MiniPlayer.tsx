@@ -127,14 +127,13 @@ export function MiniPlayer({ onExpand, embedded = false, onHide }: MiniPlayerPro
       exit={{ opacity: 0, scale: 0.94, y: 10 }}
       transition={{ type: "spring", stiffness: 420, damping: 32 }}
       data-testid={embedded ? "embedded-mini-player" : "floating-mini-player"}
-      className={embedded ? "pointer-events-auto" : undefined}
+      className={embedded ? "pointer-events-auto shrink-0" : undefined}
       style={embedded ? {
-        position: "absolute",
-        left: 18,
-        bottom: 18,
+        position: "relative",
         width: 356,
-        maxWidth: "calc(100% - 36px)",
-        zIndex: 40,
+        maxWidth: "min(356px, calc(100vw - 48px))",
+        flex: "0 0 auto",
+        zIndex: 1,
         cursor: "default",
         userSelect: "none",
       } : {
@@ -149,12 +148,6 @@ export function MiniPlayer({ onExpand, embedded = false, onHide }: MiniPlayerPro
       onMouseDown={onMouseDown}
     >
       <div className="relative">
-        {embedded && (
-          <>
-            <span aria-hidden className="pointer-events-none absolute -left-2 -bottom-2 h-8 w-8 rounded-bl-md border-b-2 border-l-2 border-primary/80" />
-            <span aria-hidden className="pointer-events-none absolute -right-2 -top-2 h-7 w-7 rounded-tr-md border-r-2 border-t-2 border-primary/45" />
-          </>
-        )}
         <div className={cn(
           "relative rounded-2xl border border-card-border/70 bg-card/95 backdrop-blur-md shadow-2xl overflow-hidden",
           embedded && "ring-1 ring-primary/10",
