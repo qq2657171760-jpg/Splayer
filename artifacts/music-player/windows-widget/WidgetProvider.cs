@@ -1,0 +1,176 @@
+using Microsoft.Windows.Widgets;
+using Microsoft.Windows.Widgets.Providers;
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.IO.Pipes;
+using System.Text.Json;
+
+namespace Splayer.WindowsWidget;
+
+internal sealed class WidgetProvider : IWidgetProvider
+{
+    private static readonly ConcurrentDictionary<string, string> Widgets = new();
+    private static readonly ManualResetEventSlim NoWidgets = new(false);
+    private static readonly string StatePath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        "Splayer", "widgets", "state.json");
+    private static readonly Timer RefreshTimer = new(_ => RefreshAll(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2));
+
+    public WidgetProvider()
+    {
+        try
+        {
+            foreach (var info in WidgetManager.GetDefault().GetWidgetInfos())
+                Widgets[info.WidgetContext.Id] = info.WidgetContext.DefinitionId;
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceError($"Unable to restore widget registrations: {ex}");
+        }
+        if (!Widgets.IsEmpty)
+            RefreshAll();
+    }
+
+    public void CreateWidget(WidgetContext widgetContext)
+    {
+        Widgets[widgetContext.Id] = widgetContext.DefinitionId;
+        NoWidgets.Reset();
+        Update(widgetContext.Id);
+    }
+
+    public void DeleteWidget(string widgetId, string customState)
+    {
+        Widgets.TryRemove(widgetId, out _);
+        if (Widgets.IsEmpty)
+            NoWidgets.Set();
+    }
+
+    public void OnActionInvoked(WidgetActionInvokedArgs args)
+    {
+        var verb = args.Verb;
+        if (verb is "previous" or "toggle" or "next" or "open")
+            _ = SendActionAsync(verb);
+    }
+
+    public void OnWidgetContextChanged(WidgetContextChangedArgs args)
+    {
+        Widgets[args.WidgetContext.Id] = args.WidgetContext.DefinitionId;
+        Update(args.WidgetContext.Id);
+    }
+
+    public void Activate(WidgetContext widgetContext)
+    {
+        Widgets[widgetContext.Id] = widgetContext.DefinitionId;
+        Update(widgetContext.Id);
+    }
+
+    public void Deactivate(string widgetId) { }
+
+    public static void RunUntilNoWidgets()
+    {
+        NoWidgets.Wait();
+        Thread.Sleep(1500);
+    }
+
+    private static void RefreshAll()
+    {
+        foreach (var id in Widgets.Keys)
+            Update(id);
+    }
+
+    private static void Update(string widgetId)
+    {
+        try
+        {
+            var state = ReadState();
+            var template = """
+            {
+              "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+              "type": "AdaptiveCard",
+              "version": "1.5",
+              "body": [
+                { "type": "TextBlock", "text": "Splayer", "weight": "Bolder", "size": "Small", "isSubtle": true },
+                { "type": "TextBlock", "text": "${title}", "weight": "Bolder", "size": "Medium", "maxLines": 2, "wrap": true },
+                { "type": "TextBlock", "text": "${artist}", "size": "Small", "isSubtle": true, "maxLines": 1, "wrap": true },
+                { "type": "TextBlock", "text": "${status}", "size": "Small", "isSubtle": true }
+              ],
+              "actions": [
+                { "type": "Action.Execute", "title": "Previous", "verb": "previous" },
+                { "type": "Action.Execute", "title": "${playLabel}", "verb": "toggle" },
+                { "type": "Action.Execute", "title": "Next", "verb": "next" },
+                { "type": "Action.Execute", "title": "Open Splayer", "verb": "open" }
+              ]
+            }
+            """;
+            var data = JsonSerializer.Serialize(new
+            {
+                title = state.Title ?? "Nothing playing",
+                artist = string.IsNullOrWhiteSpace(state.Artist) ? "Splayer" : state.Artist,
+                status = state.IsPlaying ? "Playing" : "Paused",
+                playLabel = state.IsPlaying ? "Pause" : "Play"
+            });
+            var request = new WidgetUpdateRequestOptions(widgetId)
+            {
+                Template = template,
+                Data = data,
+                CustomState = ""
+            };
+            WidgetManager.GetDefault().UpdateWidget(request);
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceError($"Widget update failed for {widgetId}: {ex}");
+        }
+    }
+
+    private static PlayerState ReadState()
+    {
+        try
+        {
+            if (File.Exists(StatePath))
+                return JsonSerializer.Deserialize<PlayerState>(File.ReadAllText(StatePath)) ?? new PlayerState();
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceError($"Unable to read player state: {ex.Message}");
+        }
+        return new PlayerState();
+    }
+
+    private static async Task SendActionAsync(string action)
+    {
+        try
+        {
+            for (var attempt = 0; attempt < 10; attempt++)
+            {
+                try
+                {
+                    using var pipe = new NamedPipeClientStream(".", "SplayerWidgetControl", PipeDirection.Out);
+                    await pipe.ConnectAsync(350);
+                    await using var writer = new StreamWriter(pipe);
+                    await writer.WriteLineAsync(JsonSerializer.Serialize(new { action }));
+                    await writer.FlushAsync();
+                    return;
+                }
+                catch (TimeoutException) { await Task.Delay(250); }
+                catch (IOException) { await Task.Delay(250); }
+            }
+
+            var state = ReadState();
+            if (!string.IsNullOrWhiteSpace(state.AppExecutable) && File.Exists(state.AppExecutable))
+                Process.Start(new ProcessStartInfo(state.AppExecutable) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceError($"Unable to forward widget action: {ex}");
+        }
+    }
+
+    private sealed class PlayerState
+    {
+        public string? Title { get; set; }
+        public string? Artist { get; set; }
+        public bool IsPlaying { get; set; }
+        public string? AppExecutable { get; set; }
+    }
+}
