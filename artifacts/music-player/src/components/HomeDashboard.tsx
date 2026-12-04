@@ -109,11 +109,11 @@ function SectionHeader({ icon, title }: { icon: React.ReactNode; title: string }
   );
 }
 
-function HScroll({ children }: { children: React.ReactNode }) {
+function HScroll({ children, showScrollbar = false }: { children: React.ReactNode; showScrollbar?: boolean }) {
   return (
     <div
       className="flex gap-3 overflow-x-auto pb-2"
-      style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+      style={{ scrollbarWidth: showScrollbar ? "thin" : "none", msOverflowStyle: showScrollbar ? "auto" : "none" }}
     >
       {children}
     </div>
@@ -737,7 +737,7 @@ export function HomeDashboard({ miniPlayer }: { miniPlayer?: React.ReactNode }) 
   if (dashView.kind === "album") {
     return (
       <div className="flex-1 flex flex-col min-h-0 w-full overflow-hidden">
-        {miniPlayer && <div data-testid="mini-player-horizontal-scroll" className="shrink-0 px-6 pt-3"><HScroll>{miniPlayer}</HScroll></div>}
+        {miniPlayer && <div data-testid="mini-player-horizontal-scroll" className="shrink-0 px-6 pt-3"><HScroll showScrollbar>{miniPlayer}</HScroll></div>}
         <AlbumDetailView
           group={dashView.group}
           onBack={() => setDashView({ kind: "dashboard" })}
