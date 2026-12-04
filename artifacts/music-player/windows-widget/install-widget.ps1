@@ -9,7 +9,17 @@ if (-not (Test-Path $Package) -or -not (Test-Path $Certificate)) {
 
 $cert = Import-Certificate -FilePath $Certificate -CertStoreLocation "Cert:\CurrentUser\TrustedPeople"
 try {
-  Add-AppxPackage -Path $Package -ForceUpdateFromAnyVersion
+  try {
+    Add-AppxPackage -Path $Package -ForceUpdateFromAnyVersion
+  }
+  catch {
+    # Development builds may be signed with a newly generated certificate.
+    # Replace the existing package only when Windows rejects an in-place update.
+    $existing = Get-AppxPackage -Name "SplayerWidgets"
+    if (-not $existing) { throw }
+    $existing | Remove-AppxPackage
+    Add-AppxPackage -Path $Package
+  }
   Write-Host "Splayer Windows Widget provider installed."
 }
 catch {
