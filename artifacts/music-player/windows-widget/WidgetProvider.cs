@@ -128,7 +128,9 @@ internal sealed class WidgetProvider : IWidgetProvider
         try
         {
             if (File.Exists(StatePath))
-                return JsonSerializer.Deserialize<PlayerState>(File.ReadAllText(StatePath)) ?? new PlayerState();
+                return JsonSerializer.Deserialize<PlayerState>(
+                    File.ReadAllText(StatePath),
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new PlayerState();
         }
         catch (Exception ex)
         {
@@ -141,24 +143,24 @@ internal sealed class WidgetProvider : IWidgetProvider
     {
         try
         {
-            for (var attempt = 0; attempt < 10; attempt++)
+            var state = ReadState();
+            if (!string.IsNullOrWhiteSpace(state.AppExecutable) && File.Exists(state.AppExecutable))
+                Process.Start(new ProcessStartInfo(state.AppExecutable) { UseShellExecute = true });
+
+            for (var attempt = 0; attempt < 20; attempt++)
             {
                 try
                 {
                     using var pipe = new NamedPipeClientStream(".", "SplayerWidgetControl", PipeDirection.Out);
-                    await pipe.ConnectAsync(350);
+                    await pipe.ConnectAsync(500);
                     await using var writer = new StreamWriter(pipe);
                     await writer.WriteLineAsync(JsonSerializer.Serialize(new { action }));
                     await writer.FlushAsync();
                     return;
                 }
-                catch (TimeoutException) { await Task.Delay(250); }
-                catch (IOException) { await Task.Delay(250); }
+                catch (TimeoutException) { await Task.Delay(300); }
+                catch (IOException) { await Task.Delay(300); }
             }
-
-            var state = ReadState();
-            if (!string.IsNullOrWhiteSpace(state.AppExecutable) && File.Exists(state.AppExecutable))
-                Process.Start(new ProcessStartInfo(state.AppExecutable) { UseShellExecute = true });
         }
         catch (Exception ex)
         {
