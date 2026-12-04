@@ -107,7 +107,7 @@ export default function Player() {
   const [settingsOpen,   setSettingsOpen]   = useState(false);
   const [ytOpen,        setYtOpen]        = useState(false);
   const [spotifyOpen,   setSpotifyOpen]   = useState(false);
-  const [, setSpotifyBgInfo] = useState<{ done: number; total: number } | null>(null);
+  const [spotifyBgInfo, setSpotifyBgInfo] = useState<{ done: number; total: number } | null>(null);
   const [dragOver,      setDragOver]      = useState(false);
 
   // Sidebar show/hide — persisted across sessions
@@ -401,6 +401,7 @@ export default function Player() {
                     onAddFolder={() => folderRef.current?.click()}
                     onOpenYt={() => setYtOpen(true)}
                     onOpenSpotify={() => setSpotifyOpen(true)}
+                    spotifyBgInfo={spotifyBgInfo}
                     onOpenAppearance={() => setAppearanceOpen(true)}
                     onOpenSettings={() => setSettingsOpen(true)}
                     onOpenShortcuts={() => setShortcutsOpen(true)}
