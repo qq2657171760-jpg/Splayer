@@ -7,21 +7,21 @@ if (-not (Test-Path $Package) -or -not (Test-Path $Certificate)) {
   throw "Splayer Widgets package or signing certificate is missing."
 }
 
-# The development MSIX is signed by a self-signed code-signing certificate.
-# Trust it as both a root and a trusted publisher for the current user before
-# asking AppX deployment to validate the package signature.
-$rootStore = "Cert:\CurrentUser\Root"
-$publisherStore = "Cert:\CurrentUser\TrustedPeople"
-Import-Certificate -FilePath $Certificate -CertStoreLocation $rootStore | Out-Null
-Import-Certificate -FilePath $Certificate -CertStoreLocation $publisherStore | Out-Null
+# AppX deployment validates package trust in the Local Computer context.
+# A CurrentUser certificate import is insufficient for MSIX deployment.
+$identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+$principal = [Security.Principal.WindowsPrincipal]::new($identity)
+if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+  throw "Install Splayer Widgets from an elevated PowerShell session. The signing certificate must be trusted in LocalMachine\TrustedPeople."
+}
+
+Import-Certificate -FilePath $Certificate -CertStoreLocation "Cert:\LocalMachine\TrustedPeople" | Out-Null
 
 try {
   try {
     Add-AppxPackage -Path $Package -ForceUpdateFromAnyVersion
   }
   catch {
-    # Development builds may be signed with a newly generated certificate.
-    # Replace the existing package only when Windows rejects an in-place update.
     $existing = Get-AppxPackage -Name "SplayerWidgets"
     if (-not $existing) { throw }
     $existing | Remove-AppxPackage
