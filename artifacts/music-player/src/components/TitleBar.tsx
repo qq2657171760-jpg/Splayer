@@ -14,26 +14,7 @@ export function TitleBar() {
     return () => unsub?.();
   }, [api]);
 
-  useEffect(() => {
-    const handleVisibility = (event: Event) => {
-      const visible = (event as CustomEvent<{ visible?: boolean }>).detail?.visible;
-      if (typeof visible === "boolean") setWidgetOpen(visible);
-    };
-    window.addEventListener("splayer-mini-player-visibility", handleVisibility);
-    return () => window.removeEventListener("splayer-mini-player-visibility", handleVisibility);
-  }, []);
-
-  const toggleMiniPlayer = () => {
-    if (api?.platform === "win32") {
-      const visible = !widgetOpen;
-      setWidgetOpen(visible);
-      window.dispatchEvent(new CustomEvent("splayer-mini-player-toggle", {
-        detail: { visible },
-      }));
-      return;
-    }
-    api?.toggleMiniWidget?.();
-  };
+  const toggleMiniPlayer = () => api?.toggleMiniWidget?.();
 
   return (
     <div
