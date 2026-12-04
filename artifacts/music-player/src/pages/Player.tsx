@@ -107,7 +107,7 @@ export default function Player() {
   const [settingsOpen,   setSettingsOpen]   = useState(false);
   const [ytOpen,        setYtOpen]        = useState(false);
   const [spotifyOpen,   setSpotifyOpen]   = useState(false);
-  const [spotifyBgInfo, setSpotifyBgInfo] = useState<{ done: number; total: number } | null>(null);
+  const [, setSpotifyBgInfo] = useState<{ done: number; total: number } | null>(null);
   const [dragOver,      setDragOver]      = useState(false);
 
   // Sidebar show/hide — persisted across sessions
