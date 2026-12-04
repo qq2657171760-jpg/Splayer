@@ -1,7 +1,7 @@
 /**
  * MiniPlayer — compact playback surface.
- * Android uses a draggable floating card; Windows embeds it in the main
- * Splayer window's lower-left corner so it follows the active page and state.
+ * Android uses a draggable floating card; Windows mounts it inline in the
+ * Home Dashboard's horizontal overflow rail after the window is minimized.
  */
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
