@@ -306,12 +306,6 @@ export default function Player() {
             <ErrorBoundary>
               <Playlist
                 hasTracks={hasTracks}
-                onAddFiles={() => fileRef.current?.click()}
-                onAddFolder={() => folderRef.current?.click()}
-                onOpenYt={() => setYtOpen(true)}
-                onOpenAppearance={() => setAppearanceOpen(true)}
-                onOpenSettings={() => setSettingsOpen(true)}
-                onOpenShortcuts={() => setShortcutsOpen(true)}
 
               />
             </ErrorBoundary>
@@ -397,14 +391,6 @@ export default function Player() {
                 <ErrorBoundary>
                   <Playlist
                     hasTracks={hasTracks}
-                    onAddFiles={() => fileRef.current?.click()}
-                    onAddFolder={() => folderRef.current?.click()}
-                    onOpenYt={() => setYtOpen(true)}
-                    onOpenSpotify={() => setSpotifyOpen(true)}
-                    spotifyBgInfo={spotifyBgInfo}
-                    onOpenAppearance={() => setAppearanceOpen(true)}
-                    onOpenSettings={() => setSettingsOpen(true)}
-                    onOpenShortcuts={() => setShortcutsOpen(true)}
                   />
                 </ErrorBoundary>
               </div>
