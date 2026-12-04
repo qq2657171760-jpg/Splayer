@@ -9,6 +9,7 @@ if ($env:OS -ne "Windows_NT") { throw "The Windows Widgets provider can only be 
 
 Remove-Item $Publish, $Stage -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $Publish, $Stage, $Out | Out-Null
+Remove-Item (Join-Path $Out "SplayerWidgets-signing.pfx") -Force -ErrorAction SilentlyContinue
 
 dotnet publish $Project -c Release -r win-x64 --self-contained true -o $Publish -p:WindowsAppSDKSelfContained=true
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed with exit code $LASTEXITCODE" }
@@ -41,6 +42,7 @@ try {
   Remove-Item $Pfx -Force
 }
 finally {
+  Remove-Item $Pfx -Force -ErrorAction SilentlyContinue
   Remove-Item "Cert:\CurrentUser\My\$($Cert.Thumbprint)" -Force -ErrorAction SilentlyContinue
 }
 
