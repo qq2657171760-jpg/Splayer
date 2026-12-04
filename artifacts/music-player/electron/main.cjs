@@ -848,6 +848,7 @@ function createWindow() {
   if (isWin32) {
     win.on("maximize",   () => win.webContents.send("window-maximized"));
     win.on("unmaximize", () => win.webContents.send("window-unmaximized"));
+    win.on("minimize",   () => win.webContents.send("window-minimized"));
   }
 
   // Intercept the OS-level close event (Alt+F4, native X button, etc.).
