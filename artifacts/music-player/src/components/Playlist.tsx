@@ -93,6 +93,7 @@ interface PlaylistProps {
   onAddFolder?: () => void;
   onOpenYt?: () => void;
   onOpenSpotify?: () => void;
+  spotifyBgInfo?: { done: number; total: number } | null;
   onOpenAppearance?: () => void;
   onOpenSettings?: () => void;
   onOpenShortcuts?: () => void;
@@ -104,6 +105,7 @@ export function Playlist({
   onAddFolder,
   onOpenYt,
   onOpenSpotify,
+  spotifyBgInfo,
   onOpenAppearance,
   onOpenSettings,
   onOpenShortcuts,
@@ -150,6 +152,17 @@ export function Playlist({
     >
       {platformAPI?.platform !== "android" && (
         <div className="flex items-center justify-end px-3 py-0.5 shrink-0">
+          {spotifyBgInfo && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-7 px-2 text-[11px] text-emerald-500"
+              onClick={onOpenSpotify}
+              title={t("Spotify download in progress — click to view")}
+            >
+              {spotifyBgInfo.done}/{spotifyBgInfo.total} {t("downloading…")}
+            </Button>
+          )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="sm" variant="ghost" className="gap-2" data-testid="button-header-add">
