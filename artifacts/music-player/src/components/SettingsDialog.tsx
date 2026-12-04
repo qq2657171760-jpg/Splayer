@@ -740,7 +740,7 @@ function WasapiOutputSection() {
           <Button size="sm" variant="outline" onClick={detectDevices} disabled={!isWindows || probing}>{probing ? t("Probing…") : t("Detect devices")}</Button>
         </div>
         {!isWindows && <p className="text-xs text-muted-foreground">{t("WASAPI is only available in the Windows desktop app.")}</p>}
-        {probe && !probe.available && <p className="text-xs text-amber-500">{t(probe.reason || "没有检测到 WASAPI 输出设备")}</p>}
+        {probe && !probe.available && <p className="text-xs text-amber-500">{t(probe.reason || "No WASAPI output devices were detected")}</p>}
         {probe?.available && (probe.devices?.length ?? 0) === 0 && <p className="text-xs text-muted-foreground">{t("Windows did not return an active audio output endpoint.")}</p>}
         {probe?.devices?.map((device) => (
           <div key={device.id} className="rounded-lg border border-card-border p-3 space-y-2">
