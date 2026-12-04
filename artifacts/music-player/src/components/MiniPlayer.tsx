@@ -10,7 +10,6 @@ import {
   Play,
   SkipBack,
   SkipForward,
-  X,
 } from "lucide-react";
 import { usePlayer } from "@/lib/player-context";
 import { useI18n } from "@/lib/i18n";
@@ -42,11 +41,9 @@ function savePos(p: { x: number; y: number }) {
 
 export interface MiniPlayerProps {
   onExpand: () => void;
-  embedded?: boolean;
-  onHide?: () => void;
 }
 
-export function MiniPlayer({ onExpand, embedded = false, onHide }: MiniPlayerProps) {
+export function MiniPlayer({ onExpand }: MiniPlayerProps) {
   const { t } = useI18n();
   const {
     currentTrack,
@@ -61,7 +58,6 @@ export function MiniPlayer({ onExpand, embedded = false, onHide }: MiniPlayerPro
 
   const [pos, setPos] = useState<{ x: number; y: number }>(loadPos);
   const [dragging, setDragging] = useState(false);
-  const [lyricLine, setLyricLine] = useState("");
   const posRef = useRef(pos);
   posRef.current = pos;
   const dragOrigin = useRef<{ mx: number; my: number; px: number; py: number } | null>(null);
@@ -70,27 +66,15 @@ export function MiniPlayer({ onExpand, embedded = false, onHide }: MiniPlayerPro
   const progress = total > 0 ? Math.min(currentTime / total, 1) : 0;
   const cover = currentTrack ? trackCoverUrl(currentTrack) : undefined;
 
-  // Keep the last synchronized lyric line while the home dashboard is visible.
-  useEffect(() => {
-    const currentLine = (window as Window & { __splayerCurrentLyricLine?: string }).__splayerCurrentLyricLine;
-    if (typeof currentLine === "string") setLyricLine(currentLine);
-    const handleLyrics = (event: Event) => {
-      const line = (event as CustomEvent<{ line?: string }>).detail?.line;
-      setLyricLine(typeof line === "string" ? line.trim() : "");
-    };
-    window.addEventListener("splayer-lyrics-line", handleLyrics);
-    return () => window.removeEventListener("splayer-lyrics-line", handleLyrics);
-  }, []);
-
   const onMouseDown = (e: React.MouseEvent) => {
-    if (embedded || (e.target as HTMLElement).closest("button,input,[role=slider]")) return;
+    if ((e.target as HTMLElement).closest("button,input,[role=slider]")) return;
     e.preventDefault();
     dragOrigin.current = { mx: e.clientX, my: e.clientY, px: pos.x, py: pos.y };
     setDragging(true);
   };
 
   useEffect(() => {
-    if (!dragging || embedded) return;
+    if (!dragging) return;
     const onMove = (e: MouseEvent) => {
       if (!dragOrigin.current) return;
       const dx = e.clientX - dragOrigin.current.mx;
@@ -110,7 +94,7 @@ export function MiniPlayer({ onExpand, embedded = false, onHide }: MiniPlayerPro
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mouseup", onUp);
     };
-  }, [dragging, embedded]);
+  }, [dragging]);
 
   const onProgressClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!total) return;
@@ -125,17 +109,8 @@ export function MiniPlayer({ onExpand, embedded = false, onHide }: MiniPlayerPro
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.94, y: 10 }}
       transition={{ type: "spring", stiffness: 420, damping: 32 }}
-      data-testid={embedded ? "embedded-mini-player" : "floating-mini-player"}
-      className={embedded ? "pointer-events-auto shrink-0" : undefined}
-      style={embedded ? {
-        position: "relative",
-        width: 356,
-        maxWidth: "min(356px, calc(100vw - 48px))",
-        flex: "0 0 auto",
-        zIndex: 1,
-        cursor: "default",
-        userSelect: "none",
-      } : {
+      data-testid="android-floating-mini-player"
+      style={{
         position: "fixed",
         left: pos.x,
         top: pos.y,
@@ -149,9 +124,8 @@ export function MiniPlayer({ onExpand, embedded = false, onHide }: MiniPlayerPro
       <div className="relative">
         <div className={cn(
           "relative rounded-2xl border border-card-border/70 bg-card/95 backdrop-blur-md shadow-2xl overflow-hidden",
-          embedded && "ring-1 ring-primary/10",
         )}>
-          <div className={cn("flex items-center gap-3 px-3", embedded ? "h-[76px]" : "h-[77px]")}>
+          <div className="flex items-center gap-3 px-3 h-[77px]">
             <div className="shrink-0 rounded-lg overflow-hidden">
               <AlbumCover
                 src={cover}
@@ -170,11 +144,6 @@ export function MiniPlayer({ onExpand, embedded = false, onHide }: MiniPlayerPro
               <p className="text-xs text-muted-foreground truncate mt-0.5">
                 {currentTrack?.artist || t("Unknown artist")}
               </p>
-              {embedded && (
-                <p className="text-[11px] text-primary/85 truncate mt-1" title={lyricLine || t("Waiting for lyrics")}>
-                  {lyricLine || t("Waiting for lyrics")}
-                </p>
-              )}
             </div>
 
             <div className="flex items-center gap-0.5 shrink-0" onMouseDown={(e) => e.stopPropagation()}>
@@ -217,18 +186,6 @@ export function MiniPlayer({ onExpand, embedded = false, onHide }: MiniPlayerPro
               >
                 <Maximize2 className="w-3.5 h-3.5" />
               </button>
-              {embedded && onHide && (
-                <button
-                  type="button"
-                  onClick={onHide}
-                  onMouseDown={(e) => e.stopPropagation()}
-                  className="w-7 h-7 ml-0.5 flex items-center justify-center rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-                  aria-label={t("Hide mini player")}
-                  title={t("Hide mini player")}
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
             </div>
           </div>
 
