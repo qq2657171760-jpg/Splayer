@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { useI18n } from "@/lib/i18n";
 import type { ReactNode } from "react";
 import { extractMetadata, generateTrackId } from "./metadata";
 import {
@@ -203,6 +204,7 @@ function detectGameFromPath(filePath: string): string | null {
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
+  const { t } = useI18n();
   const [tracks, setTracks] = useState<Track[]>([]);
   const [ephemeralTracks, setEphemeralTracks] = useState<Track[]>([]);
   const ephemeralTracksRef = useRef<Track[]>([]);
@@ -937,7 +939,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         const fallbackPosition = currentTimeRef.current;
         if (event.reason) {
           console.warn("[WASAPI] Falling back to shared playback:", event.reason);
-          toast({ title: "WASAPI 独占输出不可用", description: "已自动切换到共享播放模式" });
+          toast({ title: t("WASAPI exclusive output unavailable"), description: t("Switched to shared playback automatically") });
         }
         playTrackById(activeId, fallbackPosition);
       } else if (event.type === "ended") {
