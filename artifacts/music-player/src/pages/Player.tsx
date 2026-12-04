@@ -76,45 +76,12 @@ export default function Player() {
   } = usePlayer();
 
   const [siftOpen, setSiftOpen] = useState(false);
-  const [embeddedMiniOpen, setEmbeddedMiniOpen] = useState(false);
-
   useEffect(() => {
     const openSift = () => setSiftOpen(true);
     window.addEventListener("splayer-open-sift", openSift);
     return () => window.removeEventListener("splayer-open-sift", openSift);
   }, []);
 
-  // The Windows titlebar minimize control enters the in-app compact dashboard
-  // instead of minimizing the native window, keeping the embedded player visible.
-  useEffect(() => {
-    if (platformAPI?.platform !== "win32") return;
-    const enterMiniMode = () => {
-      if (tracks.length === 0) return;
-      setMiniMode(true);
-      setEmbeddedMiniOpen(true);
-    };
-    window.addEventListener("splayer-enter-mini-mode", enterMiniMode);
-    return () => window.removeEventListener("splayer-enter-mini-mode", enterMiniMode);
-  }, [tracks.length, setMiniMode]);
-
-  useEffect(() => {
-    if (platformAPI?.platform !== "win32") return;
-    const handleWindowMinimize = () => {
-      if (tracks.length === 0) return;
-      setMiniMode(true);
-      setEmbeddedMiniOpen(true);
-    };
-    return platformAPI.onWindowMinimized?.(handleWindowMinimize);
-  }, [tracks.length, setMiniMode]);
-
-  // Entering the Home Dashboard is the compact/home playback mode. On Windows,
-  // reveal the embedded controls automatically so playback stays attached to
-  // the active home page; the user can still hide them explicitly.
-  useEffect(() => {
-    if (platformAPI?.platform === "win32" && miniMode && tracks.length > 0) {
-      setEmbeddedMiniOpen(true);
-    }
-  }, [miniMode, tracks.length]);
   const [shortcutsOpen,   setShortcutsOpen]   = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [settingsOpen,   setSettingsOpen]   = useState(false);
@@ -344,15 +311,7 @@ export default function Player() {
               {miniMode ? (
                 <ErrorBoundary>
                   <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-                    <HomeDashboard
-                      miniPlayer={isWin32 && embeddedMiniOpen && hasTracks ? (
-                        <MiniPlayer
-                          embedded
-                          onExpand={() => { setEmbeddedMiniOpen(false); setMiniMode(false); }}
-                          onHide={() => setEmbeddedMiniOpen(false)}
-                        />
-                      ) : undefined}
-                    />
+
                   </div>
                 </ErrorBoundary>
               ) : hasTracks ? (
@@ -412,8 +371,7 @@ export default function Player() {
         )}
       </div>
 
-      {/* Hide when fullscreen visualizer is open, or when MiniPlayer replaces it on Android */}
-      {!((isAndroid && miniMode && hasTracks) || (isWin32 && miniMode && embeddedMiniOpen && hasTracks)) && <PlayerControls />}
+                    <HomeDashboard />
 
       {/* ── Android MiniPlayer bar — shown in mini (library) mode ──────── */}
       <AnimatePresence>
@@ -422,11 +380,8 @@ export default function Player() {
         )}
       </AnimatePresence>
 
-      {/* Keep lyric lookup alive while the Windows mini-player is visible, including on HomeDashboard. */}
-      {isWin32 && embeddedMiniOpen && hasTracks && (
-        <LyricsPanel open onOpenChange={() => {}} renderOverlay={false} />
-      )}
-
+      {/* Android mini mode uses the compact playback bar. */}
+      {!(isAndroid && miniMode && hasTracks) && <PlayerControls />}
       {/* ── Drag overlay ──────────────────────────────────────────────── */}
       <AnimatePresence>
         {dragOver && (
