@@ -113,12 +113,21 @@ if (!_gotSingleInstanceLock) {
   process.exit(0);
 }
 
-app.on("second-instance", () => {
-  // First instance receives this event when a second launch is attempted.
-  // Bring the existing window back to focus, restoring it if minimized or hidden.
+// Register a lightweight URI entry point so the Widgets Board can open Splayer
+// even when its host does not expose authenticated Action.Execute controls.
+if (process.platform === "win32") {
+  try { app.setAsDefaultProtocolClient("splayer"); } catch (error) {
+    console.warn("[Protocol] Unable to register splayer:// handler:", error.message);
+  }
+}
+
+app.on("second-instance", (_event, commandLine = []) => {
+  const requestedUrl = commandLine.find((argument) => /^splayer:\/\//i.test(argument));
+  if (requestedUrl) console.log("[Protocol] Open request received from:", requestedUrl);
+  if (!mainWindow || mainWindow.isDestroyed()) createWindow();
   if (mainWindow && !mainWindow.isDestroyed()) {
     if (mainWindow.isMinimized()) mainWindow.restore();
-    if (!mainWindow.isVisible())  mainWindow.show();
+    if (!mainWindow.isVisible()) mainWindow.show();
     mainWindow.focus();
   }
 });
