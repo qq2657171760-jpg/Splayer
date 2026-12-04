@@ -30,16 +30,19 @@ Remove-Item $Msix -Force -ErrorAction SilentlyContinue
 & $SdkBin.FullName pack /d $Stage /p $Msix /o
 if ($LASTEXITCODE -ne 0) { throw "makeappx pack failed with exit code $LASTEXITCODE" }
 
-$Password = ConvertTo-SecureString "SplayerWidgetBuildOnly" -AsPlainText -Force
+$SigningPassword = "SplayerWidgetBuildOnly"
 $Cert = New-SelfSignedCertificate -Type Custom -Subject "CN=Splayer Widgets" -KeyUsage DigitalSignature -FriendlyName "Splayer Widgets build signing" -CertStoreLocation "Cert:\CurrentUser\My" -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3")
+$Pfx = Join-Path $Out "SplayerWidgets-signing.pfx"
+$Cer = Join-Path $Out "SplayerWidgets.cer"
 try {
-  $Pfx = Join-Path $Out "SplayerWidgets-signing.pfx"
-  $Cer = Join-Path $Out "SplayerWidgets.cer"
-  Export-PfxCertificate -Cert $Cert -FilePath $Pfx -Password $Password | Out-Null
-  Export-Certificate -Cert $Cert -FilePath $Cer -Force | Out-Null
-  & $SignTool.FullName sign /fd SHA256 /f $Pfx /p "SplayerWidgetBuildOnly" $Msix
+  # Export through the .NET certificate API. This avoids PowerShell's
+  # Microsoft.PowerShell.Security module autoload dependency on hosted runners.
+  $PfxBytes = $Cert.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Pfx, $SigningPassword)
+  [System.IO.File]::WriteAllBytes($Pfx, $PfxBytes)
+  $CerBytes = $Cert.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Cert)
+  [System.IO.File]::WriteAllBytes($Cer, $CerBytes)
+  & $SignTool.FullName sign /fd SHA256 /f $Pfx /p $SigningPassword $Msix
   if ($LASTEXITCODE -ne 0) { throw "signtool sign failed with exit code $LASTEXITCODE" }
-  Remove-Item $Pfx -Force
 }
 finally {
   Remove-Item $Pfx -Force -ErrorAction SilentlyContinue
