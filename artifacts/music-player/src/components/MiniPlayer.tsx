@@ -1,7 +1,6 @@
 /**
- * MiniPlayer — compact playback surface.
- * Android uses a draggable floating card; Windows mounts it inline in the
- * Home Dashboard's horizontal overflow rail after the window is minimized.
+ * MiniPlayer — Android-only compact playback surface.
+ * Windows uses the native Electron desktop widget instead of this React component.
  */
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
