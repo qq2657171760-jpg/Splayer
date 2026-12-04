@@ -1009,10 +1009,10 @@ ipcMain.on("widget-init-position", (_event, { x, y }) => {
 
 // ── IPC: Windows WASAPI output ────────────────────────────────────────────────
 ipcMain.handle("wasapi:probe", async () => {
-  if (process.platform !== "win32") return { available: false, reason: "WASAPI 仅适用于 Windows 桌面版" };
+  if (process.platform !== "win32") return { available: false, reason: "WASAPI is only available in the Windows desktop app" };
   const executable = _getWasapiWorkerPath();
   if (!fsSync.existsSync(executable)) {
-    return { available: false, reason: "WASAPI 原生组件尚未构建；请使用本仓库的 Windows 安装包构建脚本" };
+    return { available: false, reason: "The WASAPI native component has not been built. Use this repository's Windows installer build script." };
   }
   return await new Promise((resolve) => {
     let stdout = "";
@@ -1029,7 +1029,7 @@ ipcMain.handle("wasapi:probe", async () => {
     };
     const timer = setTimeout(() => {
       try { child.kill(); } catch {}
-      finish({ available: false, reason: "音频设备探测超时" });
+      finish({ available: false, reason: "Audio device detection timed out" });
     }, 10000);
     child.stdout.on("data", (chunk) => { stdout += chunk.toString("utf8"); });
     child.stderr.on("data", (chunk) => { stderr += chunk.toString("utf8"); });
@@ -1037,26 +1037,26 @@ ipcMain.handle("wasapi:probe", async () => {
     child.on("close", () => {
       try {
         const line = stdout.trim().split(/\r?\n/).filter(Boolean).pop();
-        finish(line ? JSON.parse(line) : { available: false, reason: stderr.trim() || "WASAPI 探测没有返回结果" });
+        finish(line ? JSON.parse(line) : { available: false, reason: stderr.trim() || "The WASAPI probe returned no result" });
       } catch {
-        finish({ available: false, reason: stderr.trim() || "无法解析 WASAPI 探测结果" });
+        finish({ available: false, reason: stderr.trim() || "Could not parse the WASAPI probe result" });
       }
     });
   });
 });
 
 ipcMain.handle("wasapi:start", async (event, { filePath, trackId } = {}) => {
-  if (process.platform !== "win32") return { success: false, error: "WASAPI 仅适用于 Windows" };
+  if (process.platform !== "win32") return { success: false, error: "WASAPI is only available on Windows" };
   if (typeof filePath !== "string" || !path.isAbsolute(filePath) || path.extname(filePath).toLowerCase() !== ".wav") {
-    return { success: false, error: "WASAPI 只接受本地 WAV 文件路径" };
+    return { success: false, error: "WASAPI only accepts local WAV file paths" };
   }
   try {
-    if (!fsSync.statSync(filePath).isFile()) return { success: false, error: "音频文件不存在" };
-  } catch { return { success: false, error: "无法访问 WAV 文件" }; }
+    if (!fsSync.statSync(filePath).isFile()) return { success: false, error: "The audio file does not exist" };
+  } catch { return { success: false, error: "Could not access the WAV file" }; }
 
   _stopWasapiWorker();
   const executable = _getWasapiWorkerPath();
-  if (!fsSync.existsSync(executable)) return { success: false, error: "WASAPI 原生组件未安装" };
+  if (!fsSync.existsSync(executable)) return { success: false, error: "The WASAPI native component is not installed" };
 
   const child = require("child_process").spawn(executable, ["--play", filePath], {
     windowsHide: true, stdio: ["pipe", "pipe", "pipe"],
@@ -1086,7 +1086,7 @@ ipcMain.handle("wasapi:start", async (event, { filePath, trackId } = {}) => {
   child.stderr.on("data", (chunk) => console.warn("[WASAPI]", chunk.toString("utf8").trim()));
   child.on("error", (err) => {
     if (_wasapiProcess !== child) return;
-    _sendWasapiEvent({ type: "fallback", reason: "WASAPI 组件启动失败：" + err.message });
+    _sendWasapiEvent({ type: "fallback", reason: "WASAPI component failed to start: " + err.message });
     _wasapiProcess = null;
   });
   child.on("close", (code) => {
@@ -1094,7 +1094,7 @@ ipcMain.handle("wasapi:start", async (event, { filePath, trackId } = {}) => {
     if (_wasapiProcess !== child) return;
     _wasapiProcess = null;
     if (!_wasapiSawTerminalEvent && code !== 0) {
-      _sendWasapiEvent({ type: "fallback", reason: "WASAPI 工作进程异常退出，已回退共享播放（代码 " + code + "）" });
+      _sendWasapiEvent({ type: "fallback", reason: "WASAPI worker exited unexpectedly; playback fell back to shared mode (code " + code + ")" });
     }
   });
   return { success: true };
