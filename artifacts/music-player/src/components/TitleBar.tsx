@@ -1,21 +1,11 @@
-import { useEffect, useState } from "react";
-import { Minus, Mic2, PictureInPicture2, Square, X } from "lucide-react";
+
+import { Minus, Mic2, Square, X } from "lucide-react";
 import { platformAPI } from "@/lib/platform-api";
 import { useI18n } from "@/lib/i18n";
 
 export function TitleBar() {
   const api = platformAPI;
   const { t } = useI18n();
-  const [widgetOpen, setWidgetOpen] = useState(false);
-
-  useEffect(() => {
-    if (api?.platform === "win32") return;
-    const unsub = api?.onMiniWidgetVisibility?.((d) => setWidgetOpen(d.visible));
-    return () => unsub?.();
-  }, [api]);
-
-  const toggleMiniPlayer = () => api?.toggleMiniWidget?.();
-
   return (
     <div
       className="fixed top-0 left-0 right-0 h-9 flex items-center justify-between px-3 z-50 select-none"
@@ -36,17 +26,6 @@ export function TitleBar() {
           >
             <Mic2 className="w-3.5 h-3.5" />
             <span className="text-[11px] font-medium">{t("Sift capture")}</span>
-          </button>
-        )}
-        {api?.platform !== "win32" && (
-          <button
-            data-testid="button-mini-player"
-            onClick={toggleMiniPlayer}
-            title={t(widgetOpen ? "Hide mini player" : "Show mini player")}
-            aria-label={t(widgetOpen ? "Hide mini player" : "Show mini player")}
-            className={`w-8 h-7 flex items-center justify-center rounded hover:bg-white/10 transition-colors ${widgetOpen ? "text-primary" : "text-foreground/50 hover:text-foreground"}`}
-          >
-            <PictureInPicture2 className="w-3.5 h-3.5" />
           </button>
         )}
         <button
