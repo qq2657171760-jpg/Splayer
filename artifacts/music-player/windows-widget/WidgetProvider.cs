@@ -93,7 +93,8 @@ internal sealed class WidgetProvider : IWidgetProvider
                 { "type": "TextBlock", "text": "Splayer", "weight": "Bolder", "size": "Small", "isSubtle": true },
                 { "type": "TextBlock", "text": "${title}", "weight": "Bolder", "size": "Medium", "maxLines": 2, "wrap": true },
                 { "type": "TextBlock", "text": "${artist}", "size": "Small", "isSubtle": true, "maxLines": 1, "wrap": true },
-                { "type": "TextBlock", "text": "${status}", "size": "Small", "isSubtle": true }
+                { "type": "TextBlock", "text": "${status}", "size": "Small", "isSubtle": true },
+                { "type": "TextBlock", "text": "${progressText}", "size": "Small", "isSubtle": true }
               ],
               "actions": [
                 { "type": "Action.Execute", "title": "${previousLabel}", "verb": "previous" },
@@ -113,7 +114,8 @@ internal sealed class WidgetProvider : IWidgetProvider
                 previousLabel = isChinese ? "上一首" : "Previous",
                 playLabel = state.IsPlaying ? (isChinese ? "暂停" : "Pause") : (isChinese ? "播放" : "Play"),
                 nextLabel = isChinese ? "下一首" : "Next",
-                openLabel = isChinese ? "打开 Splayer" : "Open Splayer"
+                openLabel = isChinese ? "打开 Splayer" : "Open Splayer",
+                progressText = FormatProgress(state)
             });
             var request = new WidgetUpdateRequestOptions(widgetId)
             {
@@ -127,6 +129,22 @@ internal sealed class WidgetProvider : IWidgetProvider
         {
             Trace.TraceError($"Widget update failed for {widgetId}: {ex}");
         }
+    }
+
+    private static string FormatProgress(PlayerState state)
+    {
+        var position = Math.Max(0, state.Position);
+        if (state.IsPlaying && state.SentAt > 0)
+            position += Math.Max(0, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - state.SentAt) / 1000d;
+        if (state.Duration > 0)
+            position = Math.Min(position, state.Duration);
+        return $"{FormatTime(position)} / {FormatTime(state.Duration)}";
+    }
+
+    private static string FormatTime(double seconds)
+    {
+        var total = (int)Math.Max(0, seconds);
+        return $"{total / 60}:{total % 60:00}";
     }
 
     private static PlayerState ReadState()
@@ -189,6 +207,9 @@ internal sealed class WidgetProvider : IWidgetProvider
         public string? Title { get; set; }
         public string? Artist { get; set; }
         public bool IsPlaying { get; set; }
+        public double Position { get; set; }
+        public double Duration { get; set; }
+        public long SentAt { get; set; }
         public string? Language { get; set; }
         public string? AppExecutable { get; set; }
     }
