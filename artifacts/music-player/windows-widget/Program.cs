@@ -20,7 +20,6 @@ internal static class Program
     [DllImport("ole32.dll")]
     private static extern int CoRevokeClassObject(uint dwRegister);
 
-    [STAThread]
     private static void Main()
     {
         ComWrappersSupport.InitializeComWrappers();
