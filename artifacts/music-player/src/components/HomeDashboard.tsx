@@ -737,7 +737,6 @@ export function HomeDashboard() {
   if (dashView.kind === "album") {
     return (
       <div className="flex-1 flex flex-col min-h-0 w-full overflow-hidden">
-        {miniPlayer && <div data-testid="mini-player-horizontal-scroll" className="min-w-0 max-w-full shrink-0 overflow-hidden px-6 pt-3"><HScroll showScrollbar>{miniPlayer}</HScroll></div>}
         <AlbumDetailView
           group={dashView.group}
           onBack={() => setDashView({ kind: "dashboard" })}
@@ -777,7 +776,6 @@ export function HomeDashboard() {
 
   return (
     <div className="flex-1 w-full flex flex-col min-h-0">
-      {miniPlayer && <div data-testid="mini-player-horizontal-scroll" className="shrink-0 px-6 pt-3"><HScroll>{miniPlayer}</HScroll></div>}
       <div className="flex-1 w-full overflow-y-auto min-h-0 [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30">
       <div className="flex flex-col gap-8 px-6 py-5 w-full">
 
