@@ -5,6 +5,7 @@ const fs     = require("fs/promises");
 const fsSync = require("fs");
 const http = require("http");
 const os = require("os");
+const nodeNet = require("net");
 
 // Native Windows WASAPI exclusive-mode PCM output worker.
 let _wasapiProcess = null;
@@ -216,8 +217,8 @@ if (process.platform === "linux") app.setName("Splayer");
 // ── Tray & close-behavior state ───────────────────────────────────────────────
 let mainWindow   = null;
 let tray         = null;
-let widgetWindow = null;        // always-on-top mini player
-let _widgetLastState = null;    // cached so we can re-push on show
+let _widgetLastState = null;    // latest state persisted for the Windows Widgets provider
+let _widgetControlServer = null;
 let closeBehavior = "tray"; // "tray" | "close"
 let isQuitting   = false;
 let nowPlayingState = { title: "Nothing playing", artist: "", isPlaying: false };
@@ -813,12 +814,6 @@ function createWindow() {
     "worker-src blob: 'self'",
   ].join("; ");
   win.webContents.session.webRequest.onHeadersReceived((details, callback) => {
-    // Skip CSP for the widget window — it uses inline/same-dir scripts and has no
-    // external content, so the main-app policy would only break it needlessly.
-    if (details.url.includes("widget.html") || details.url.includes("widget.js")) {
-      callback({ responseHeaders: details.responseHeaders });
-      return;
-    }
     callback({
       responseHeaders: {
         ...details.responseHeaders,
@@ -848,11 +843,6 @@ function createWindow() {
   if (isWin32) {
     win.on("maximize",   () => win.webContents.send("window-maximized"));
     win.on("unmaximize", () => win.webContents.send("window-unmaximized"));
-    win.on("minimize",   () => {
-      showMiniWidgetWindow();
-    });
-    win.on("restore", () => hideMiniWidgetWindow());
-    win.on("show", () => hideMiniWidgetWindow());
   }
 
   // Intercept the OS-level close event (Alt+F4, native X button, etc.).
@@ -882,159 +872,83 @@ function createWindow() {
   });
 }
 
-// ── Mini widget window ─────────────────────────────────────────────────────
-function _notifyWidgetVisibility(visible) {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send("mini-widget-visibility", { visible });
+// ── Windows Widgets provider bridge ─────────────────────────────────────────
+const WIDGET_STATE_PATH = path.join(USERDATA_DIR, "widgets", "state.json");
+
+function _persistWidgetState(state) {
+  if (process.platform !== "win32" || !state || typeof state !== "object") return;
+  _widgetLastState = {
+    title: typeof state.title === "string" ? state.title.slice(0, 512) : "Nothing playing",
+    artist: typeof state.artist === "string" ? state.artist.slice(0, 512) : "",
+    isPlaying: Boolean(state.isPlaying),
+    appExecutable: app.getPath("exe"),
+    updatedAt: Date.now(),
+  };
+  try {
+    fsSync.mkdirSync(path.dirname(WIDGET_STATE_PATH), { recursive: true });
+    const tempPath = WIDGET_STATE_PATH + ".tmp";
+    fsSync.writeFileSync(tempPath, JSON.stringify(_widgetLastState), "utf8");
+    fsSync.renameSync(tempPath, WIDGET_STATE_PATH);
+  } catch (error) {
+    console.warn("[Widgets] Unable to persist player state:", error.message);
   }
 }
 
-function showMiniWidgetWindow() {
-  if (process.platform !== "win32") return;
-  if (!widgetWindow || widgetWindow.isDestroyed()) {
-    createWidgetWindow();
-    if (widgetWindow) {
-      widgetWindow.webContents.once("did-finish-load", () => {
-        if (widgetWindow && !widgetWindow.isDestroyed() && _widgetLastState) {
-          widgetWindow.webContents.send("widget-state", _widgetLastState);
-        }
-      });
+function _handleWidgetAction(action) {
+  if (!["previous", "toggle", "next", "open"].includes(action)) return;
+  if (action === "open") {
+    if (!mainWindow || mainWindow.isDestroyed()) createWindow();
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      if (!mainWindow.isVisible()) mainWindow.show();
+      mainWindow.focus();
     }
-  } else {
-    widgetWindow.showInactive();
-    if (_widgetLastState) widgetWindow.webContents.send("widget-state", _widgetLastState);
+    return;
   }
-  _notifyWidgetVisibility(true);
+  const command = action === "previous" ? "prev" : action === "toggle" ? "play-pause" : "next";
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("tray-action", command);
 }
 
-function hideMiniWidgetWindow() {
-  if (widgetWindow && !widgetWindow.isDestroyed() && widgetWindow.isVisible()) {
-    widgetWindow.hide();
-  }
-  _notifyWidgetVisibility(false);
-}
-
-function createWidgetWindow() {
-  widgetWindow = new BrowserWindow({
-    width:          360,
-    height:         112,
-    alwaysOnTop:    true,
-    frame:          false,
-    transparent:    true,
-    resizable:      false,
-    skipTaskbar:    true,
-    title:          "Splayer Widget",
-    webPreferences: {
-      contextIsolation: true,
-      nodeIntegration:  false,
-      preload:          path.join(__dirname, "preload.cjs"),
-    },
-  });
-
-  // Windows mini-player is docked to the lower-left of the primary work area.
-  const { workArea } = screen.getPrimaryDisplay();
-  const widgetWidth = 360;
-  const widgetHeight = 112;
-  widgetWindow.setPosition(
-    Math.round(process.platform === "win32" ? workArea.x + 16 : workArea.x + workArea.width - widgetWidth - 16),
-    Math.round(workArea.y + workArea.height - widgetHeight - 16),
-  );
-
-  widgetWindow.webContents.on("will-navigate", (event, url) => {
-    if (!url.startsWith("file://")) event.preventDefault();
-  });
-  widgetWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-
-  widgetWindow.loadFile(path.join(__dirname, "widget.html"));
-
-  // Relay position changes to widget renderer so it can persist to localStorage
-  widgetWindow.on("moved", () => {
-    if (!widgetWindow || widgetWindow.isDestroyed()) return;
-    const [x, y] = widgetWindow.getPosition();
-    widgetWindow.webContents.send("widget-moved", { x, y });
-  });
-
-  widgetWindow.on("closed", () => {
-    widgetWindow = null;
-    _notifyWidgetVisibility(false);
-  });
-}
-
-// IPC: main app toggles the widget
-ipcMain.on("toggle-mini-widget", () => {
-  if (!widgetWindow || widgetWindow.isDestroyed()) {
-    createWidgetWindow();
-    _notifyWidgetVisibility(true);
-    // Push the last known state once the renderer is ready
-    widgetWindow.webContents.once("did-finish-load", () => {
-      if (_widgetLastState && widgetWindow && !widgetWindow.isDestroyed()) {
-        widgetWindow.webContents.send("widget-state", _widgetLastState);
+function _startWidgetControlPipe() {
+  if (process.platform !== "win32" || _widgetControlServer) return;
+  const pipePath = "\\\\.\\pipe\\SplayerWidgetControl";
+  _widgetControlServer = nodeNet.createServer((socket) => {
+    socket.setEncoding("utf8");
+    let buffer = "";
+    socket.on("data", (chunk) => {
+      buffer += chunk;
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
+      for (const line of lines) {
+        try {
+          const message = JSON.parse(line);
+          _handleWidgetAction(message.action);
+        } catch (error) {
+          console.warn("[Widgets] Ignoring malformed control message:", error.message);
+        }
       }
     });
-  } else if (widgetWindow.isVisible()) {
-    widgetWindow.hide();
-    _notifyWidgetVisibility(false);
-  } else {
-    widgetWindow.show();
-    if (_widgetLastState) widgetWindow.webContents.send("widget-state", _widgetLastState);
-    _notifyWidgetVisibility(true);
-  }
-});
+  });
+  _widgetControlServer.on("error", (error) => {
+    console.warn("[Widgets] Control pipe unavailable:", error.message);
+    _widgetControlServer = null;
+  });
+  _widgetControlServer.listen(pipePath);
+}
 
-// IPC: main app sends current track state → forward to widget
-ipcMain.on("update-widget-state", (_event, state) => {
-  _widgetLastState = state;
-  if (widgetWindow && !widgetWindow.isDestroyed() && widgetWindow.isVisible()) {
-    widgetWindow.webContents.send("widget-state", state);
-  }
-});
-
-// Timeline-only updates keep progress and seeking in sync without re-sending cover art.
+ipcMain.on("update-widget-state", (_event, state) => _persistWidgetState(state));
 ipcMain.on("update-widget-position", (_event, timeline) => {
   if (!timeline || typeof timeline !== "object") return;
-  _widgetLastState = {
+  _persistWidgetState({
     ...(_widgetLastState || {}),
     position: Number.isFinite(timeline.position) ? Math.max(0, timeline.position) : 0,
     duration: Number.isFinite(timeline.duration) ? Math.max(0, timeline.duration) : 0,
     isPlaying: Boolean(timeline.isPlaying),
-    sentAt: Number.isFinite(timeline.sentAt) ? timeline.sentAt : Date.now(),
-  };
-  if (widgetWindow && !widgetWindow.isDestroyed() && widgetWindow.isVisible()) {
-    widgetWindow.webContents.send("widget-state", _widgetLastState);
-  }
+  });
 });
 
-ipcMain.on("update-widget-lyrics", (_event, line) => {
-  _widgetLastState = { ...(_widgetLastState || {}), lyricLine: typeof line === "string" ? line : "" };
-  if (widgetWindow && !widgetWindow.isDestroyed() && widgetWindow.isVisible()) {
-    widgetWindow.webContents.send("widget-state", _widgetLastState);
-  }
-});
-
-// IPC: widget sends control action → relay to main app as tray-action
-ipcMain.on("widget-action", (_event, action) => {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send("tray-action", action);
-  }
-});
-
-// IPC: widget close button → hide the window
-ipcMain.on("widget-hide", () => {
-  if (widgetWindow && !widgetWindow.isDestroyed()) widgetWindow.hide();
-  _notifyWidgetVisibility(false);
-});
-
-// IPC: widget restores its saved position from localStorage
-ipcMain.on("widget-init-position", (_event, { x, y }) => {
-  if (!widgetWindow || widgetWindow.isDestroyed()) return;
-  // Clamp to the union of all display bounds so the widget is never off-screen
-  const allBounds = screen.getAllDisplays().map(d => d.bounds);
-  const onScreen = allBounds.some(b =>
-    x >= b.x && x < b.x + b.width - 50 &&
-    y >= b.y && y < b.y + b.height - 30
-  );
-  if (onScreen) widgetWindow.setPosition(Math.round(x), Math.round(y));
-});
+// Windows Widgets uses compact Adaptive Cards. Scrolling lyrics and arbitrary
+// seeking remain in the full player rather than being simulated in a desktop window.
 
 // ── IPC: Windows WASAPI output ────────────────────────────────────────────────
 ipcMain.handle("wasapi:probe", async () => {
@@ -2838,6 +2752,11 @@ ipcMain.on("update-tray-state", (_event, state) => {
     trayVolume = Math.round(Math.max(0, Math.min(100, state.volume)));
   }
   updateTray();
+  _persistWidgetState({
+    title: nowPlayingState.title,
+    artist: nowPlayingState.artist,
+    isPlaying: nowPlayingState.isPlaying,
+  });
 });
 
 // ── Library auto-scan ─────────────────────────────────────────────────────────
@@ -3237,6 +3156,7 @@ app.whenReady().then(() => {
   ensureAppDirs();
   createWindow();
   createTray();
+  _startWidgetControlPipe();
 
   // Keep yt-dlp current — runs async, does not block startup
   _ytDlpSelfUpdate();
@@ -3267,7 +3187,10 @@ app.on("before-quit", () => {
 
 app.on("will-quit", () => {
   globalShortcut.unregisterAll();
-  if (widgetWindow && !widgetWindow.isDestroyed()) { try { widgetWindow.destroy(); } catch {} }
+  if (_widgetControlServer) {
+    try { _widgetControlServer.close(); } catch {}
+    _widgetControlServer = null;
+  }
 });
 
 app.on("window-all-closed", () => {
