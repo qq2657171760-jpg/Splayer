@@ -13,6 +13,7 @@ on:
       - "artifacts/music-player/scripts/build-wasapi.mjs"
       - "artifacts/music-player/src/**"
       - "artifacts/music-player/electron/**"
+      - "artifacts/music-player/windows-widget/**"
       - "artifacts/music-player/package.json"
       - "pnpm-lock.yaml"
       - "README.md"
@@ -58,6 +59,17 @@ jobs:
         with:
           name: splayer-sift-x64
           path: artifacts/music-player/resources/sift/Sift.Service.exe
+          if-no-files-found: error
+      - name: Build Windows Widgets provider package
+        working-directory: artifacts/music-player
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File windows-widget/build-widgets.ps1
+      - name: Upload Windows Widgets provider package
+        uses: actions/upload-artifact@v4
+        with:
+          name: splayer-windows-widgets-msix
+          path: |
+            artifacts/music-player/resources/widgets/SplayerWidgets.msix
+            artifacts/music-player/resources/widgets/SplayerWidgets.cer
           if-no-files-found: error
       - name: Upload native worker build
         uses: actions/upload-artifact@v4
