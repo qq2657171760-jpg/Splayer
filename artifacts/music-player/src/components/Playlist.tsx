@@ -10,6 +10,7 @@ import {
   ImagePlus,
   ListMusic,
   ListOrdered,
+  Mic2,
   Music,
   MoreHorizontal,
   Pencil,
@@ -150,7 +151,7 @@ export function Playlist({
             data-testid="tab-library"
           >
             <Music className="w-3.5 h-3.5" />
-            Library
+            {t("Library")}
           </button>
           <button
             type="button"
@@ -164,7 +165,7 @@ export function Playlist({
             data-testid="tab-playlists"
           >
             <ListMusic className="w-3.5 h-3.5" />
-            Playlists
+            {t("Playlists")}
           </button>
           {bv.queue && (
             <button
@@ -179,7 +180,7 @@ export function Playlist({
               data-testid="tab-queue"
             >
               <ListOrdered className="w-3 h-3" />
-              Queue
+              {t("Queue")}
             </button>
           )}
           {currentPlatform !== "android" && bv.podcasts && (
@@ -195,7 +196,7 @@ export function Playlist({
               data-testid="tab-podcasts"
             >
               <Mic2 className="w-3 h-3" />
-              Pods
+              {t("Pods")}
             </button>
           )}
           {bv.audiobooks && (
@@ -211,7 +212,7 @@ export function Playlist({
               data-testid="tab-books"
             >
               <BookOpen className="w-3 h-3" />
-              Books
+              {t("Books")}
             </button>
           )}
         </div>
