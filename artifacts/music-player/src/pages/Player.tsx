@@ -314,8 +314,6 @@ export default function Player() {
                 onOpenSettings={() => setSettingsOpen(true)}
                 onOpenShortcuts={() => setShortcutsOpen(true)}
 
-                miniMode={miniMode}
-                onToggleMini={() => setMiniMode(!miniMode)}
               />
             </ErrorBoundary>
           ) : (
