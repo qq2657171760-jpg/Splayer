@@ -881,6 +881,7 @@ function _persistWidgetState(state) {
     title: typeof state.title === "string" ? state.title.slice(0, 512) : "Nothing playing",
     artist: typeof state.artist === "string" ? state.artist.slice(0, 512) : "",
     isPlaying: Boolean(state.isPlaying),
+    language: state.language === "cn" ? "cn" : (_widgetLastState?.language || "en"),
     appExecutable: app.getPath("exe"),
     updatedAt: Date.now(),
   };
