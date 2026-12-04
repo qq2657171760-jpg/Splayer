@@ -67,6 +67,14 @@
         {
           "from": "resources/widgets",
           "to": "widgets"
+        },
+        {
+          "from": "windows-widget/install-widget.ps1",
+          "to": "widgets/install-widget.ps1"
+        },
+        {
+          "from": "windows-widget/uninstall-widget.ps1",
+          "to": "widgets/uninstall-widget.ps1"
         }
       ],
       "target": [
@@ -91,7 +99,8 @@
       "shortcutName": "Splayer",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "menuCategory": "Splayer"
+      "menuCategory": "Splayer",
+      "include": "windows-widget/nsis-widgets.nsh"
     },
     "portable": {
       "artifactName": "Splayer_Portable.exe"
