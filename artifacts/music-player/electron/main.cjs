@@ -848,7 +848,12 @@ function createWindow() {
   if (isWin32) {
     win.on("maximize",   () => win.webContents.send("window-maximized"));
     win.on("unmaximize", () => win.webContents.send("window-unmaximized"));
-    win.on("minimize",   () => win.webContents.send("window-minimized"));
+    win.on("minimize",   () => {
+      win.webContents.send("window-minimized");
+      showMiniWidgetWindow();
+    });
+    win.on("restore", () => hideMiniWidgetWindow());
+    win.on("show", () => hideMiniWidgetWindow());
   }
 
   // Intercept the OS-level close event (Alt+F4, native X button, etc.).
@@ -883,6 +888,31 @@ function _notifyWidgetVisibility(visible) {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send("mini-widget-visibility", { visible });
   }
+}
+
+function showMiniWidgetWindow() {
+  if (process.platform !== "win32") return;
+  if (!widgetWindow || widgetWindow.isDestroyed()) {
+    createWidgetWindow();
+    if (widgetWindow) {
+      widgetWindow.webContents.once("did-finish-load", () => {
+        if (widgetWindow && !widgetWindow.isDestroyed() && _widgetLastState) {
+          widgetWindow.webContents.send("widget-state", _widgetLastState);
+        }
+      });
+    }
+  } else {
+    widgetWindow.showInactive();
+    if (_widgetLastState) widgetWindow.webContents.send("widget-state", _widgetLastState);
+  }
+  _notifyWidgetVisibility(true);
+}
+
+function hideMiniWidgetWindow() {
+  if (widgetWindow && !widgetWindow.isDestroyed() && widgetWindow.isVisible()) {
+    widgetWindow.hide();
+  }
+  _notifyWidgetVisibility(false);
 }
 
 function createWidgetWindow() {
