@@ -95,10 +95,10 @@ internal sealed class WidgetProvider : IWidgetProvider
                 { "type": "TextBlock", "text": "${status}", "size": "Small", "isSubtle": true }
               ],
               "actions": [
-                { "type": "Action.Execute", "title": "Previous", "verb": "previous" },
+                { "type": "Action.Execute", "title": "${previousLabel}", "verb": "previous" },
                 { "type": "Action.Execute", "title": "${playLabel}", "verb": "toggle" },
-                { "type": "Action.Execute", "title": "Next", "verb": "next" },
-                { "type": "Action.Execute", "title": "Open Splayer", "verb": "open" }
+                { "type": "Action.Execute", "title": "${nextLabel}", "verb": "next" },
+                { "type": "Action.Execute", "title": "${openLabel}", "verb": "open" }
               ]
             }
             """;
@@ -183,6 +183,7 @@ internal sealed class WidgetProvider : IWidgetProvider
         public string? Title { get; set; }
         public string? Artist { get; set; }
         public bool IsPlaying { get; set; }
+        public string? Language { get; set; }
         public string? AppExecutable { get; set; }
     }
 }
