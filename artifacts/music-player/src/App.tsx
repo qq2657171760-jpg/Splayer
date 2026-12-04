@@ -115,7 +115,7 @@ function TrayBridge() {
     });
   }, [currentTrack, isPlaying, volume]);
 
-  // Mini widget state + OS media integration — both need cover converted to data URL.
+  // Windows Widgets provider state + OS media integration — both need cover converted to data URL.
   // currentTime read from ref to avoid per-second re-fires.
   useEffect(() => {
     let cancelled = false;
@@ -146,7 +146,7 @@ function TrayBridge() {
     return () => { cancelled = true; };
   }, [currentTrack, isPlaying, language]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Keep the widget timeline synchronized with HomeDashboard and the main player,
+  // Keep the system widget timeline synchronized with the main player,
   // including seeks and pause/resume. Avoid re-reading artwork on each tick.
   useEffect(() => {
     api?.updateWidgetPosition?.({
