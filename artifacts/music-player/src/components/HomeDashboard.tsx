@@ -598,7 +598,7 @@ function ArtistDetailView({
 
 const DAY_FILTERS = [1, 3, 6, 9, 12, 15, 18] as const;
 
-export function HomeDashboard({ miniPlayer }: { miniPlayer?: React.ReactNode }) {
+export function HomeDashboard() {
   const { tracks, playlists, playFromList, deleteTrackWithFile } = usePlayer();
   const [topDays, setTopDays] = useState<number>(3);
   const [dashView, setDashView] = useState<DashView>({ kind: "dashboard" });
@@ -757,8 +757,7 @@ export function HomeDashboard({ miniPlayer }: { miniPlayer?: React.ReactNode }) 
   if (dashView.kind === "artist") {
     return (
       <div className="flex-1 flex flex-col min-h-0 w-full overflow-hidden">
-        {miniPlayer && <div data-testid="mini-player-horizontal-scroll" className="shrink-0 px-6 pt-3"><HScroll>{miniPlayer}</HScroll></div>}
-        <ArtistDetailView
+         <ArtistDetailView
           group={dashView.group}
           onBack={() => setDashView({ kind: "dashboard" })}
           play={play}
