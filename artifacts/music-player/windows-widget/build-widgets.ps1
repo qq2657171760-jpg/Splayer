@@ -31,22 +31,47 @@ Remove-Item $Msix -Force -ErrorAction SilentlyContinue
 if ($LASTEXITCODE -ne 0) { throw "makeappx pack failed with exit code $LASTEXITCODE" }
 
 $SigningPassword = "SplayerWidgetBuildOnly"
-$Cert = New-SelfSignedCertificate -Type Custom -Subject "CN=Splayer Widgets" -KeyUsage DigitalSignature -FriendlyName "Splayer Widgets build signing" -CertStoreLocation "Cert:\CurrentUser\My" -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3")
 $Pfx = Join-Path $Out "SplayerWidgets-signing.pfx"
 $Cer = Join-Path $Out "SplayerWidgets.cer"
+$Rsa = $null
+$Cert = $null
 try {
-  # Export through the .NET certificate API. This avoids PowerShell's
-  # Microsoft.PowerShell.Security module autoload dependency on hosted runners.
+  # Create a short-lived code-signing certificate entirely through .NET.
+  # This avoids New-SelfSignedCertificate, the Cert: PSDrive, and the
+  # Microsoft.PowerShell.Security / PKI module dependencies on hosted runners.
+  $Rsa = [System.Security.Cryptography.RSA]::Create(2048)
+  $Request = [System.Security.Cryptography.X509Certificates.CertificateRequest]::new(
+    "CN=Splayer Widgets",
+    $Rsa,
+    [System.Security.Cryptography.HashAlgorithmName]::SHA256,
+    [System.Security.Cryptography.RSASignaturePadding]::Pkcs1
+  )
+  $KeyUsage = [System.Security.Cryptography.X509Certificates.X509KeyUsageFlags]::DigitalSignature
+  $Request.CertificateExtensions.Add(
+    [System.Security.Cryptography.X509Certificates.X509KeyUsageExtension]::new($KeyUsage, $true)
+  )
+  $EnhancedUsages = [System.Security.Cryptography.OidCollection]::new()
+  [void]$EnhancedUsages.Add([System.Security.Cryptography.Oid]::new("1.3.6.1.5.5.7.3.3"))
+  $Request.CertificateExtensions.Add(
+    [System.Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension]::new($EnhancedUsages, $false)
+  )
+  $Cert = $Request.CreateSelfSigned(
+    [System.DateTimeOffset]::UtcNow.AddMinutes(-5),
+    [System.DateTimeOffset]::UtcNow.AddYears(2)
+  )
+
   $PfxBytes = $Cert.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Pfx, $SigningPassword)
   [System.IO.File]::WriteAllBytes($Pfx, $PfxBytes)
   $CerBytes = $Cert.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Cert)
   [System.IO.File]::WriteAllBytes($Cer, $CerBytes)
+
   & $SignTool.FullName sign /fd SHA256 /f $Pfx /p $SigningPassword $Msix
   if ($LASTEXITCODE -ne 0) { throw "signtool sign failed with exit code $LASTEXITCODE" }
 }
 finally {
   Remove-Item $Pfx -Force -ErrorAction SilentlyContinue
-  Remove-Item "Cert:\CurrentUser\My\$($Cert.Thumbprint)" -Force -ErrorAction SilentlyContinue
+  if ($Cert) { $Cert.Dispose() }
+  if ($Rsa) { $Rsa.Dispose() }
 }
 
 Write-Host "Windows Widgets package created: $Msix"
