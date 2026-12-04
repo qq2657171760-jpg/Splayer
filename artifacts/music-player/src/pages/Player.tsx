@@ -425,7 +425,7 @@ export default function Player() {
       </div>
 
       {/* Hide when fullscreen visualizer is open, or when MiniPlayer replaces it on Android */}
-      {!(isAndroid && miniMode && hasTracks) && <PlayerControls />}
+      {!((isAndroid && miniMode && hasTracks) || (isWin32 && miniMode && embeddedMiniOpen && hasTracks)) && <PlayerControls />}
 
       {/* ── Android MiniPlayer bar — shown in mini (library) mode ──────── */}
       <AnimatePresence>
