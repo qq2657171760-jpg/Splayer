@@ -197,9 +197,8 @@ export default function Player() {
 
   const hasTracks = tracks.length > 0;
 
-  // In mini-mode the sidebar must stay open so the "Full Player" nav button is
-  // always accessible. Collapsing is only allowed in full-player (NowPlaying) mode.
-  const effectiveSidebarOpen = sidebarOpen || miniMode;
+  // Keep the compact dashboard wide; the embedded Mini Player owns playback controls.
+  const effectiveSidebarOpen = sidebarOpen && !miniMode;
 
   const isWin32 = typeof window !== 'undefined' && platformAPI?.platform === "win32";
   const isAndroid = currentPlatform === "android";
@@ -366,9 +365,7 @@ export default function Player() {
                 <EmptyState />
               )}
 
-              {/* Toggle chevron — only in full-player mode.
-                  In mini-mode effectiveSidebarOpen forces the sidebar open so
-                  the "Full Player" navigation button stays accessible. */}
+              {/* Sidebar toggle is available in full-player mode only. */}
               {!miniMode && hasTracks && (
                 <button
                   onClick={toggleSidebar}
