@@ -250,6 +250,9 @@ declare global {
       /** Minimize the window (used by custom Windows titlebar). */
       minimizeWindow?: () => void;
 
+      /** Subscribe to native window minimization events. */
+      onWindowMinimized?: (cb: () => void) => () => void;
+
       /** Toggle maximize / restore (used by custom Windows titlebar). */
       maximizeWindow?: () => void;
 
