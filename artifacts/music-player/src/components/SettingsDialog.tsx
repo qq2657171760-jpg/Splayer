@@ -781,6 +781,7 @@ interface Props {
 }
 
 export function SettingsDialog({ open, onOpenChange }: Props) {
+  const { t } = useI18n();
   const [tab, setTab] = useState<Tab>("folders");
   const [folderKey, setFolderKey] = useState(0);
 
