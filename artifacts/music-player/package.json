@@ -100,7 +100,9 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "menuCategory": "Splayer",
-      "include": "windows-widget/nsis-widgets.nsh"
+      "include": "windows-widget/nsis-widgets.nsh",
+      "perMachine": true,
+      "allowElevation": true
     },
     "portable": {
       "artifactName": "Splayer_Portable.exe"
