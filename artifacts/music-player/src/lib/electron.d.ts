@@ -57,10 +57,7 @@ declare global {
         filters?: Array<{ name: string; extensions: string[] }>;
       }) => Promise<string | null>;
 
-      /** Toggle the always-on-top mini player widget window. */
-      toggleMiniWidget: () => void;
-
-      /** Push current playback state to the mini widget. */
+      /** Push current playback state to the Windows Widgets provider. */
       updateWidgetState: (state: {
         title: string;
         artist: string;
@@ -72,19 +69,13 @@ declare global {
         language?: "cn" | "en";
       }) => void;
 
-      /** Update the widget progress timeline without re-sending artwork. */
+      /** Update the system widget playback timeline. */
       updateWidgetPosition?: (timeline: {
         position: number;
         duration: number;
         isPlaying: boolean;
         sentAt: number;
       }) => void;
-
-      /** Update the active lyric line in the floating mini-player. */
-      updateWidgetLyrics?: (line: string) => void;
-
-      /** Subscribe to widget visibility changes. Returns unsubscribe fn. */
-      onMiniWidgetVisibility: (cb: (data: { visible: boolean }) => void) => () => void;
 
       /** Writes bytes to an absolute file path. */
       writeFile: (
