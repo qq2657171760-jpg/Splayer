@@ -29,13 +29,7 @@ export function TitleBar() {
           </button>
         )}
         <button
-          onClick={() => {
-            if (api?.platform === "win32") {
-              window.dispatchEvent(new Event("splayer-enter-mini-mode"));
-            } else {
-              api?.minimizeWindow?.();
-            }
-          }}
+          onClick={() => api?.minimizeWindow?.()}
           className="w-8 h-7 flex items-center justify-center rounded hover:bg-white/10 transition-colors text-foreground/50 hover:text-foreground"
           aria-label={t("Minimize")}
           title={t("Minimize")}
