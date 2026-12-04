@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - feature/wasapi-exclusive-zh-cn
-      - feature/sift-audio-workspace-mini-player-cn
     paths:
       - "artifacts/music-player/native/wasapi/**"
       - "artifacts/music-player/native/sift/**"
