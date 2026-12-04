@@ -83,6 +83,7 @@ internal sealed class WidgetProvider : IWidgetProvider
         try
         {
             var state = ReadState();
+            var isChinese = state.Language == "cn";
             var template = """
             {
               "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
@@ -104,10 +105,15 @@ internal sealed class WidgetProvider : IWidgetProvider
             """;
             var data = JsonSerializer.Serialize(new
             {
-                title = state.Title ?? "Nothing playing",
-                artist = string.IsNullOrWhiteSpace(state.Artist) ? "Splayer" : state.Artist,
-                status = state.IsPlaying ? "Playing" : "Paused",
-                playLabel = state.IsPlaying ? "Pause" : "Play"
+                title = state.Title ?? (isChinese ? "暂无播放" : "Nothing playing"),
+                artist = string.IsNullOrWhiteSpace(state.Artist) ? (isChinese ? "未知艺术家" : "Splayer") : state.Artist,
+                status = state.IsPlaying
+                    ? (isChinese ? "正在播放" : "Playing")
+                    : (isChinese ? "已暂停" : "Paused"),
+                previousLabel = isChinese ? "上一首" : "Previous",
+                playLabel = state.IsPlaying ? (isChinese ? "暂停" : "Pause") : (isChinese ? "播放" : "Play"),
+                nextLabel = isChinese ? "下一首" : "Next",
+                openLabel = isChinese ? "打开 Splayer" : "Open Splayer"
             });
             var request = new WidgetUpdateRequestOptions(widgetId)
             {
