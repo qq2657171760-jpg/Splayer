@@ -13,11 +13,12 @@
     "start": "node scripts/build-sift.mjs && pnpm run build:desktop && electron . --no-sandbox",
     "electron": "node scripts/build-sift.mjs && pnpm run build:desktop && electron . --no-sandbox",
     "dist:linux": "pnpm run build:desktop && electron-builder --linux AppImage --x64",
-    "dist:win": "node scripts/build-wasapi.mjs && node scripts/build-sift.mjs && node scripts/prepare-win.mjs && pnpm run build:desktop && electron-builder --win nsis --x64",
-    "build:win": "node scripts/build-wasapi.mjs && node scripts/build-sift.mjs && node scripts/prepare-win.mjs && pnpm run build:desktop && electron-builder --win nsis --x64",
-    "build:portable": "node scripts/build-wasapi.mjs && node scripts/build-sift.mjs && node scripts/prepare-win.mjs && pnpm run build:desktop && electron-builder --win portable --x64",
+    "dist:win": "node scripts/build-wasapi.mjs && node scripts/build-sift.mjs && node scripts/prepare-win.mjs && pnpm run build:widgets && pnpm run build:desktop && electron-builder --win nsis --x64",
+    "build:win": "node scripts/build-wasapi.mjs && node scripts/build-sift.mjs && node scripts/prepare-win.mjs && pnpm run build:widgets && pnpm run build:desktop && electron-builder --win nsis --x64",
+    "build:portable": "node scripts/build-wasapi.mjs && node scripts/build-sift.mjs && node scripts/prepare-win.mjs && pnpm run build:widgets && pnpm run build:desktop && electron-builder --win portable --x64",
     "build:android": "BASE_PATH=./ PORT=5173 vite build --config vite.config.ts && cap sync android",
-    "open:android": "cap open android"
+    "open:android": "cap open android",
+    "build:widgets": "powershell -NoProfile -ExecutionPolicy Bypass -File windows-widget/build-widgets.ps1"
   },
   "build": {
     "appId": "com.replit.splayer",
@@ -62,6 +63,10 @@
         {
           "from": "resources/sift",
           "to": "sift"
+        },
+        {
+          "from": "resources/widgets",
+          "to": "widgets"
         }
       ],
       "target": [
