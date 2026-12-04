@@ -12,7 +12,6 @@ import {
   ListMusic,
   ListOrdered,
   Maximize2,
-  Mic2,
   Minimize2,
   Music,
   MoreHorizontal,
@@ -101,7 +100,6 @@ interface PlaylistProps {
   onOpenShortcuts?: () => void;
   miniMode?: boolean;
   onToggleMini?: () => void;
-  onOpenSift?: () => void;
 }
 
 export function Playlist({
@@ -115,7 +113,6 @@ export function Playlist({
   onOpenShortcuts,
   miniMode,
   onToggleMini,
-  onOpenSift,
 }: PlaylistProps = {}) {
   const { buttonVisibility: bv } = usePlayer();
   const { t } = useI18n();
@@ -221,7 +218,6 @@ export function Playlist({
             aria-label="Shortcuts">
             <Keyboard className="w-4 h-4" />
           </Button>
-          {onOpenSift && <SiftSidebarButton onOpenSift={onOpenSift} />}
         </div>
       )}
       <div className={cn(
@@ -350,23 +346,6 @@ export function Playlist({
   );
 }
 
-function SiftSidebarButton({ onOpenSift }: { onOpenSift: () => void }) {
-  const { t } = useI18n();
-  return (
-    <Button
-      size="sm"
-      variant="outline"
-      onClick={onOpenSift}
-      className="h-8 px-2 gap-1.5 border-primary/25 text-primary hover:bg-primary/10"
-      aria-label={t("Sift capture")}
-      title={t("Sift capture")}
-      data-testid="button-open-sift-sidebar"
-    >
-      <Mic2 className="w-4 h-4" />
-      <span>{t("Sift capture")}</span>
-    </Button>
-  );
-}
 function LibraryView() {
   const {
     tracks,
