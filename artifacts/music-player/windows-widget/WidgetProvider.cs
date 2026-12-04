@@ -143,29 +143,39 @@ internal sealed class WidgetProvider : IWidgetProvider
     {
         try
         {
+            if (await TrySendActionAsync(action, 150))
+                return;
+
             var state = ReadState();
             if (!string.IsNullOrWhiteSpace(state.AppExecutable) && File.Exists(state.AppExecutable))
                 Process.Start(new ProcessStartInfo(state.AppExecutable) { UseShellExecute = true });
 
             for (var attempt = 0; attempt < 20; attempt++)
             {
-                try
-                {
-                    using var pipe = new NamedPipeClientStream(".", "SplayerWidgetControl", PipeDirection.Out);
-                    await pipe.ConnectAsync(500);
-                    await using var writer = new StreamWriter(pipe);
-                    await writer.WriteLineAsync(JsonSerializer.Serialize(new { action }));
-                    await writer.FlushAsync();
+                if (await TrySendActionAsync(action, 500))
                     return;
-                }
-                catch (TimeoutException) { await Task.Delay(300); }
-                catch (IOException) { await Task.Delay(300); }
+                await Task.Delay(300);
             }
         }
         catch (Exception ex)
         {
             Trace.TraceError($"Unable to forward widget action: {ex}");
         }
+    }
+
+    private static async Task<bool> TrySendActionAsync(string action, int timeoutMs)
+    {
+        try
+        {
+            using var pipe = new NamedPipeClientStream(".", "SplayerWidgetControl", PipeDirection.Out);
+            await pipe.ConnectAsync(timeoutMs);
+            await using var writer = new StreamWriter(pipe);
+            await writer.WriteLineAsync(JsonSerializer.Serialize(new { action }));
+            await writer.FlushAsync();
+            return true;
+        }
+        catch (TimeoutException) { return false; }
+        catch (IOException) { return false; }
     }
 
     private sealed class PlayerState
