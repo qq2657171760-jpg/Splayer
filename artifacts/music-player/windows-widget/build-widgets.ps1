@@ -17,7 +17,7 @@ Copy-Item (Join-Path $Publish "*") $Stage -Recurse -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $Stage "ProviderAssets"), (Join-Path $Stage "Public") | Out-Null
 Copy-Item (Join-Path $Root "build\icon.png") (Join-Path $Stage "ProviderAssets\StoreLogo.png") -Force
 Copy-Item (Join-Path $PSScriptRoot "Package.appxmanifest") (Join-Path $Stage "AppxManifest.xml") -Force
-Copy-Item (Join-Path $PSScriptRoot "Public\\*") (Join-Path $Stage "Public") -Recurse -Force
+Copy-Item (Join-Path $PSScriptRoot "Public\*") (Join-Path $Stage "Public") -Recurse -Force
 
 $SdkRoot = Join-Path ${env:ProgramFiles(x86)} "Windows Kits\10\bin"
 $SdkBin = Get-ChildItem (Join-Path $SdkRoot "*\x64\makeappx.exe") | Sort-Object FullName -Descending | Select-Object -First 1
