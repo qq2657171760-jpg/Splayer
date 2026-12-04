@@ -87,19 +87,14 @@ export default function Player() {
   }, []);
 
   useEffect(() => {
-    const handleToggle = (event: Event) => {
-      const visible = (event as CustomEvent<{ visible?: boolean }>).detail?.visible;
-      setEmbeddedMiniOpen(typeof visible === "boolean" ? visible : (open) => !open);
+    const handleWindowMinimize = () => {
+      if (platformAPI?.platform !== "win32" || tracks.length === 0) return;
+      setMiniMode(true);
+      setEmbeddedMiniOpen(true);
     };
-    window.addEventListener("splayer-mini-player-toggle", handleToggle);
-    return () => window.removeEventListener("splayer-mini-player-toggle", handleToggle);
-  }, []);
-
-  useEffect(() => {
-    window.dispatchEvent(new CustomEvent("splayer-mini-player-visibility", {
-      detail: { visible: embeddedMiniOpen },
-    }));
-  }, [embeddedMiniOpen]);
+    window.addEventListener("splayer-window-minimize", handleWindowMinimize);
+    return () => window.removeEventListener("splayer-window-minimize", handleWindowMinimize);
+  }, [tracks.length, setMiniMode]);
 
   // Entering the Home Dashboard is the compact/home playback mode. On Windows,
   // reveal the embedded controls automatically so playback stays attached to
@@ -301,32 +296,7 @@ export default function Player() {
             </Button>
           </div>
         </header>
-      ) : (
-        /* Desktop: two independent rows */
-        <>
-          {/* Row 1 — title strip */}
-          <div className="relative z-[1] flex items-center px-5 pt-3 pb-0">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-md flex items-center justify-center bg-primary/15 text-primary">
-                <Music className="w-4 h-4" strokeWidth={2} />
-              </div>
-              <div className="leading-tight">
-                <div className="text-sm font-serif tracking-tight">Splayer</div>
-                <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
-                  Local listening room
-                </div>
-              </div>
-            </div>
-
-            {/* Spotify background-download badge — click to reopen the dialog */}
-            {spotifyBgInfo && !spotifyOpen && (
-              <button
-                onClick={() => setSpotifyOpen(true)}
-                title="Spotify download in progress — click to view"
-                className={cn(
-                  "ml-4 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium",
-                  "border transition-colors hover:brightness-110",
-                )}
+      ) : null}
                 style={{ background: "rgba(29,185,84,0.15)", borderColor: "rgba(29,185,84,0.35)", color: "#1DB954" }}
               >
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
@@ -391,7 +361,6 @@ export default function Player() {
 
                 miniMode={miniMode}
                 onToggleMini={() => setMiniMode(!miniMode)}
-                onOpenSift={platformAPI?.platform === "win32" ? () => setSiftOpen(true) : undefined}
               />
             </ErrorBoundary>
           ) : (
@@ -428,7 +397,24 @@ export default function Player() {
               {miniMode ? (
                 <ErrorBoundary>
                   <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-                    <HomeDashboard />
+                    {isWin32 && embeddedMiniOpen && hasTracks && (
+                      <div
+                        data-testid="mini-player-horizontal-scroll"
+                        className="w-full shrink-0 overflow-x-auto overflow-y-hidden px-6 py-3"
+                        style={{ scrollbarWidth: "thin" }}
+                      >
+                        <div className="flex w-max min-w-full items-center gap-3">
+                          <MiniPlayer
+                            embedded
+                            onExpand={() => { setEmbeddedMiniOpen(false); setMiniMode(false); }}
+                            onHide={() => setEmbeddedMiniOpen(false)}
+                          />
+                        </div>
+                      </div>
+                    )}
+                    <div className="flex-1 min-h-0 overflow-hidden">
+                      <HomeDashboard />
+                    </div>
                   </div>
                 </ErrorBoundary>
               ) : hasTracks ? (
@@ -438,20 +424,6 @@ export default function Player() {
               ) : (
                 <EmptyState />
               )}
-
-              {/* Keep the Windows mini player inside the active primary page.
-                  This anchors it to HomeDashboard/NowPlaying instead of the
-                  outer app shell, so it follows the page layout and resizes
-                  with the Splayer window. */}
-              <AnimatePresence>
-                {isWin32 && embeddedMiniOpen && (
-                  <MiniPlayer
-                    embedded
-                    onExpand={() => { setEmbeddedMiniOpen(false); setMiniMode(false); }}
-                    onHide={() => setEmbeddedMiniOpen(false)}
-                  />
-                )}
-              </AnimatePresence>
 
               {/* Toggle chevron — only in full-player mode.
                   In mini-mode effectiveSidebarOpen forces the sidebar open so
@@ -503,9 +475,6 @@ export default function Player() {
                     onOpenAppearance={() => setAppearanceOpen(true)}
                     onOpenSettings={() => setSettingsOpen(true)}
                     onOpenShortcuts={() => setShortcutsOpen(true)}
-                    miniMode={embeddedMiniOpen}
-                    onToggleMini={() => setEmbeddedMiniOpen((open) => !open)}
-                    onOpenSift={platformAPI?.platform === "win32" ? () => setSiftOpen(true) : undefined}
                   />
                 </ErrorBoundary>
               </div>
