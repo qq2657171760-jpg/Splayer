@@ -12,8 +12,8 @@ internal sealed class WidgetProvider : IWidgetProvider
     private static readonly ConcurrentDictionary<string, string> Widgets = new();
     private static readonly ManualResetEventSlim NoWidgets = new(false);
     private static readonly string StatePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "Splayer", "widgets", "state.json");
+        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+        "AppData", "Roaming", "Splayer", "widgets", "state.json");
     private static readonly Timer RefreshTimer = new(_ => RefreshAll(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2));
 
     public WidgetProvider()
