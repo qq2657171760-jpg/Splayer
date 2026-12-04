@@ -59,17 +59,19 @@ export function TitleBar() {
             <span className="text-[11px] font-medium">{t("Sift capture")}</span>
           </button>
         )}
+        {api?.platform !== "win32" && (
+          <button
+            data-testid="button-mini-player"
+            onClick={toggleMiniPlayer}
+            title={t(widgetOpen ? "Hide mini player" : "Show mini player")}
+            aria-label={t(widgetOpen ? "Hide mini player" : "Show mini player")}
+            className={`w-8 h-7 flex items-center justify-center rounded hover:bg-white/10 transition-colors ${widgetOpen ? "text-primary" : "text-foreground/50 hover:text-foreground"}`}
+          >
+            <PictureInPicture2 className="w-3.5 h-3.5" />
+          </button>
+        )}
         <button
-          data-testid="button-mini-player"
-          onClick={toggleMiniPlayer}
-          title={t(widgetOpen ? "Hide mini player" : "Show mini player")}
-          aria-label={t(widgetOpen ? "Hide mini player" : "Show mini player")}
-          className={`w-8 h-7 flex items-center justify-center rounded hover:bg-white/10 transition-colors ${widgetOpen ? "text-primary" : "text-foreground/50 hover:text-foreground"}`}
-        >
-          <PictureInPicture2 className="w-3.5 h-3.5" />
-        </button>
-        <button
-          onClick={() => api?.minimizeWindow?.()}
+          onClick={() => { window.dispatchEvent(new Event("splayer-window-minimize")); api?.minimizeWindow?.(); }}
           className="w-8 h-7 flex items-center justify-center rounded hover:bg-white/10 transition-colors text-foreground/50 hover:text-foreground"
           aria-label={t("Minimize")}
           title={t("Minimize")}
