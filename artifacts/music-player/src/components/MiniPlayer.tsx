@@ -153,20 +153,13 @@ export function MiniPlayer({ onExpand, embedded = false, onHide }: MiniPlayerPro
           embedded && "ring-1 ring-primary/10",
         )}>
           <div className={cn("flex items-center gap-3 px-3", embedded ? "h-[76px]" : "h-[77px]")}>
-            <button
-              type="button"
-              onClick={onExpand}
-              onMouseDown={(e) => e.stopPropagation()}
-              className="shrink-0 rounded-lg overflow-hidden hover:ring-2 hover:ring-primary/60 transition-all"
-              title={t("Return to full player")}
-              aria-label={t("Return to full player")}
-            >
+            <div className="shrink-0 rounded-lg overflow-hidden">
               <AlbumCover
                 src={cover}
                 seed={currentTrack ? currentTrack.title + currentTrack.artist : "mini"}
                 size="sm"
               />
-            </button>
+            </div>
 
             <div className="min-w-0 flex-1">
               <p className={cn(
