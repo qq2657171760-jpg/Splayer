@@ -339,6 +339,16 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   "WASAPI 原生组件未安装": { cn: "WASAPI 原生组件未安装", en: "The WASAPI native component is not installed" },
   "WASAPI exclusive output unavailable": { cn: "WASAPI 独占输出不可用", en: "WASAPI exclusive output is unavailable" },
   "Switched to shared playback automatically": { cn: "已自动切换到共享播放模式", en: "Automatically switched to shared playback" },
+  "WASAPI is only available in the Windows desktop app": { cn: "WASAPI 仅适用于 Windows 桌面版", en: "WASAPI is only available in the Windows desktop app" },
+  "The WASAPI native component has not been built. Use this repository's Windows installer build script.": { cn: "WASAPI 原生组件尚未构建；请使用本仓库的 Windows 安装包构建脚本", en: "The WASAPI native component has not been built. Use this repository's Windows installer build script." },
+  "Audio device detection timed out": { cn: "音频设备探测超时", en: "Audio device detection timed out" },
+  "The WASAPI probe returned no result": { cn: "WASAPI 探测没有返回结果", en: "The WASAPI probe returned no result" },
+  "Could not parse the WASAPI probe result": { cn: "无法解析 WASAPI 探测结果", en: "Could not parse the WASAPI probe result" },
+  "WASAPI is only available on Windows": { cn: "WASAPI 仅适用于 Windows", en: "WASAPI is only available on Windows" },
+  "WASAPI only accepts local WAV file paths": { cn: "WASAPI 只接受本地 WAV 文件路径", en: "WASAPI only accepts local WAV file paths" },
+  "The audio file does not exist": { cn: "音频文件不存在", en: "The audio file does not exist" },
+  "Could not access the WAV file": { cn: "无法访问 WAV 文件", en: "Could not access the WAV file" },
+  "The WASAPI native component is not installed": { cn: "WASAPI 原生组件未安装", en: "The WASAPI native component is not installed" },
 };
   }, [language]);
 
