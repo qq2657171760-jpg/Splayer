@@ -67,7 +67,7 @@ import { EqualizerBars } from "./EqualizerBars";
 import { DeleteTrackDialog } from "./DeleteTrackDialog";
 import { SelectionActionBar } from "./SelectionActionBar";
 import { JumpToCurrentButton } from "./JumpToCurrentButton";
-import { currentPlatform, platformAPI } from "@/lib/platform-api";
+import { currentPlatform } from "@/lib/platform-api";
 import { showTrackInFolder } from "@/lib/show-in-folder";
 import { useTheme } from "@/lib/theme-context";
 import { useI18n } from "@/lib/i18n";
@@ -75,7 +75,6 @@ import type { SmartPlaylistKind } from "@/lib/types";
 import { QueueView } from "./QueueView";
 import { PodcastsView } from "./PodcastsView";
 import { BooksView } from "./BooksView";
-import { DownloadQueueButton } from "./DownloadQueuePanel";
 
 type Tab = "library" | "playlists" | "queue" | "podcasts" | "books";
 type View =
@@ -89,26 +88,10 @@ type View =
 
 interface PlaylistProps {
   hasTracks?: boolean;
-  onAddFiles?: () => void;
-  onAddFolder?: () => void;
-  onOpenYt?: () => void;
-  onOpenSpotify?: () => void;
-  spotifyBgInfo?: { done: number; total: number } | null;
-  onOpenAppearance?: () => void;
-  onOpenSettings?: () => void;
-  onOpenShortcuts?: () => void;
 }
 
 export function Playlist({
   hasTracks,
-  onAddFiles,
-  onAddFolder,
-  onOpenYt,
-  onOpenSpotify,
-  spotifyBgInfo,
-  onOpenAppearance,
-  onOpenSettings,
-  onOpenShortcuts,
 }: PlaylistProps = {}) {
   const { buttonVisibility: bv } = usePlayer();
   const { t } = useI18n();
@@ -150,70 +133,6 @@ export function Playlist({
           : "bg-sidebar/40 backdrop-blur",
       )}
     >
-      {platformAPI?.platform !== "android" && (
-        <div className="flex items-center justify-end px-3 py-0.5 shrink-0">
-          {spotifyBgInfo && (
-            <Button
-              size="sm"
-              variant="ghost"
-              className="h-7 px-2 text-[11px] text-emerald-500"
-              onClick={onOpenSpotify}
-              title={t("Spotify download in progress — click to view")}
-            >
-              {spotifyBgInfo.done}/{spotifyBgInfo.total} {t("downloading…")}
-            </Button>
-          )}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button size="sm" variant="ghost" className="gap-2" data-testid="button-header-add">
-                <Upload className="w-3.5 h-3.5" />
-                Add music
-                <ChevronDown className="w-3 h-3 opacity-60" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={onAddFiles}>
-                <FileMusic className="w-4 h-4 mr-2" />
-                Add files...
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={onAddFolder}>
-                <FolderOpen className="w-4 h-4 mr-2" />
-                Add folder...
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={onOpenYt}>
-                <Youtube className="w-4 h-4 mr-2 text-red-500" />
-                From YouTube...
-              </DropdownMenuItem>
-              {platformAPI?.platform !== "android" && (
-                <DropdownMenuItem onClick={onOpenSpotify}>
-                  <span className="w-4 h-4 mr-2 flex items-center justify-center shrink-0">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="#1DB954" aria-hidden>
-                      <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.516 17.32a.75.75 0 0 1-1.032.25c-2.823-1.725-6.38-2.115-10.567-1.158a.75.75 0 0 1-.334-1.463c4.58-1.047 8.508-.597 11.682 1.34a.75.75 0 0 1 .251 1.031zm1.473-3.276a.937.937 0 0 1-1.288.308C14.96 12.525 11.1 12 7.2 13.062a.938.938 0 0 1-.468-1.815C11.17 10.07 15.48 10.655 18.68 12.756a.938.938 0 0 1 .309 1.288zm.126-3.408c-3.35-1.99-8.875-2.172-12.073-1.201a1.124 1.124 0 0 1-.65-2.15c3.671-1.113 9.77-.898 13.626 1.39a1.125 1.125 0 1 1-1.127 1.95l.224-.989z" />
-                    </svg>
-                  </span>
-                  From Spotify
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <DownloadQueueButton />
-          <Button size="icon" variant="ghost" onClick={onOpenAppearance}
-            className="h-8 w-8 text-muted-foreground" data-testid="button-appearance"
-            aria-label="Appearance" title="Appearance">
-            <Palette className="w-4 h-4" />
-          </Button>
-          <Button size="icon" variant="ghost" onClick={onOpenSettings}
-            className="h-8 w-8 text-muted-foreground" data-testid="button-settings"
-            aria-label="Settings" title="Settings">
-            <Settings className="w-4 h-4" />
-          </Button>
-          <Button size="icon" variant="ghost" onClick={onOpenShortcuts}
-            className="h-8 w-8 text-muted-foreground" data-testid="button-shortcuts"
-            aria-label="Shortcuts">
-            <Keyboard className="w-4 h-4" />
-          </Button>
-        </div>
-      )}
       <div className={cn(
         "pt-0 pb-1 border-b border-card-border",
         currentPlatform !== "android" && "px-3",
