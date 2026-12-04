@@ -31,7 +31,6 @@ Play your local music, download from YouTube, stream Spotify playlists, follow l
 ![Themes](https://raw.githubusercontent.com/yoyoevoo/Splayer/main/assets/screenshots/12_themes.png)
 ![Custom Theme Builder](https://raw.githubusercontent.com/yoyoevoo/Splayer/main/assets/screenshots/theme_create.png)
 ![Font Selection](https://raw.githubusercontent.com/yoyoevoo/Splayer/main/assets/screenshots/fonts.png)
-![Visualizer](https://raw.githubusercontent.com/yoyoevoo/Splayer/main/assets/screenshots/visualizer.png)
 ![Video Player](https://raw.githubusercontent.com/yoyoevoo/Splayer/main/assets/screenshots/15_video1.png)
 ![Fullscreen Video](https://raw.githubusercontent.com/yoyoevoo/Splayer/main/assets/screenshots/16_video2.png)
 
@@ -67,15 +66,6 @@ Play your local music, download from YouTube, stream Spotify playlists, follow l
 - Choose MP3 or MP4 and pick the quality
 - Import and bulk download Spotify playlists
 
-**Audio Editor**
-- Trim the start and end of any track
-- Cut out a section of a song
-- Merge two tracks together
-- Fade In / Fade Out with adjustable duration (0–10s)
-- Export to MP3, WAV, FLAC, or OGG
-- Full undo / redo (Ctrl+Z)
-- Original files are never modified — exports go to ~/Music/Splayer/Exports/
-- Open from right-click on any track or the scissors icon in the sidebar
 
 **Podcasts & Audiobooks**
 - Subscribe via RSS or YouTube channel
@@ -85,18 +75,24 @@ Play your local music, download from YouTube, stream Spotify playlists, follow l
 **Lyrics**
 - Synced lyrics with seek-on-click
 - Auto-fetched, with manual search as fallback
+- Mini Player shows the active lyric line while playing
+
+**Sift Application Capture (Windows)**
+- Record a selected Windows application and its child-process audio through WASAPI process loopback
+- RMS/hysteresis silence detection, edge trimming, configurable pre/post-roll and short-event filtering
+- Export one combined file or separate event segments in FLAC, WAV/RF64, MP3 or OGG
+- Monitor input level and retained duration; recover interrupted sessions from raw PCM sidecars
 
 **Visuals**
-- Real-time frequency visualizer
-- Waveform scrubber, fullscreen visualizer
+- Waveform scrubber for playback navigation
 - Wallpaper with blur and opacity control
 - 6 built-in themes + build your own with a custom theme editor
 - Dynamic colors pulled from album art
 
 **Other**
-- Mini player, floating video player
+- Mini player docked to the lower-left of the Windows desktop, with lyrics and previous / play-pause / next controls
+- Floating video player
 - Customizable player buttons — hide any control you don't use
-- Discord Rich Presence — shows what you're listening to automatically
 - Media keys work even when minimized
 - Auto-backup and restore
 - MPRIS (Linux) / SMTC (Windows) OS integration
@@ -108,10 +104,12 @@ Play your local music, download from YouTube, stream Spotify playlists, follow l
 | Platform | File | Notes |
 |----------|------|-------|
 | **Linux** | `Splayer-0.2.0.AppImage` | Works on any distro, no install needed |
-| **Windows** | `Splayer_Setup.exe` | Run the installer |
+| **Windows** | `Splayer_Setup.exe` | Run the installer (Windows build includes .NET 10 Sift capture service) |
 | **Android** | `Splayer-v0.1.0-android.apk` | Sideload — enable Unknown sources in Android settings |
 
 👉 **[Download latest release](https://github.com/yoyoevoo/Splayer/releases/latest)**
+
+**Windows build note:** The development build requires the .NET 10 SDK. The distributed Windows installer includes the self-contained Sift process-capture service.
 
 **Linux setup:**
 ```bash
@@ -125,7 +123,7 @@ chmod +x Splayer-0.2.0.AppImage
 ## Android
 
 Splayer is available as a sideloadable APK. Enable **Unknown sources** in your Android settings, download the APK, and install it.
-Android-only features: local music library, YouTube download, equalizer with reverb, audiobooks, visualizer, mini player.
+Android-only features: local music library, YouTube download, equalizer with reverb, audiobooks, mini player.
 Spotify and podcasts are desktop-only for now.
 
 👉 **[Download latest release](https://github.com/yoyoevoo/Splayer/releases/tag/v.0.1.0.Android)**
@@ -150,7 +148,6 @@ Spotify and podcasts are desktop-only for now.
 ## Notes
 
 - Spotify integration uses an unofficial method and may break with future Spotify updates
-- Discord Rich Presence works automatically when Discord is open, no setup needed
 
 ---
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -6,10 +6,11 @@ import Player from "@/pages/Player";
 import { PlayerProvider, usePlayer } from "@/lib/player-context";
 import { checkAndRunAutoBackup } from "@/lib/auto-backup";
 import { TitleBar } from "@/components/TitleBar";
-import { TourOverlay, VizTip } from "@/components/TourOverlay";
+import { TourOverlay } from "@/components/TourOverlay";
 import { FloatingDownloadBadge } from "@/components/FloatingDownloadBadge";
 import { platformAPI, currentPlatform } from "@/lib/platform-api";
 import { trackCoverUrl } from "@/lib/types";
+import { useI18n } from "@/lib/i18n";
 
 /** Convert any cover URL (blob:, data:, http) to a data URL safe for cross-window IPC. */
 async function coverToDataUrl(url: string | undefined): Promise<string | null> {
@@ -63,19 +64,24 @@ function TrayBridge() {
     currentTime,
   } = usePlayer();
   const api = platformAPI;
+  const { language } = useI18n();
 
-  // Keep a ref so the Discord effect can read the latest position without
-  // depending on currentTime (which changes every second and would spam IPC).
   const currentTimeRef = useRef(0);
   currentTimeRef.current = currentTime;
+  const [lyricLine, setLyricLine] = useState("");
+  useEffect(() => {
+    const handleLyrics = (event: Event) => {
+      const line = (event as CustomEvent<{ line?: string }>).detail?.line;
+      setLyricLine(typeof line === "string" ? line : "");
+    };
+    window.addEventListener("splayer-lyrics-line", handleLyrics);
+    return () => window.removeEventListener("splayer-lyrics-line", handleLyrics);
+  }, []);
 
   useEffect(() => {
     const behavior = (localStorage.getItem("settings-close-behavior") ?? "tray") as "tray" | "close";
     api?.setCloseBehavior?.(behavior);
     checkAndRunAutoBackup();
-    // Send initial Discord enabled state to main process
-    const discordEnabled = localStorage.getItem("discord-rpc-enabled") !== "false";
-    api?.discordRpcSetEnabled?.(discordEnabled);
     // Send initial OS media integration state to main process
     const osMediaEnabled = localStorage.getItem("os-media-enabled") !== "false";
     (api as any)?.setOsMediaEnabled?.(osMediaEnabled);
@@ -109,20 +115,7 @@ function TrayBridge() {
     });
   }, [currentTrack, isPlaying, volume]);
 
-  // Discord Rich Presence — fires only on meaningful changes (track / pause),
-  // not every second. currentTime is read from the ref to get a fresh value
-  // without adding it to the dependency array.
-  useEffect(() => {
-    api?.discordRpcUpdate?.({
-      title:    currentTrack?.title  ?? "",
-      artist:   currentTrack?.artist ?? "",
-      isPlaying,
-      duration: currentTrack?.duration ?? 0,
-      position: currentTimeRef.current,
-    });
-  }, [currentTrack, isPlaying]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Mini widget state + OS media integration — both need cover converted to data URL.
+  // Windows Widgets provider state + OS media integration — both need cover converted to data URL.
   // currentTime read from ref to avoid per-second re-fires.
   useEffect(() => {
     let cancelled = false;
@@ -136,7 +129,8 @@ function TrayBridge() {
         isPlaying,
         duration: currentTrack?.duration ?? 0,
         position: currentTimeRef.current,
-        sentAt:   Date.now(),
+        sentAt: Date.now(),
+        language,
       });
       // Push to MPRIS (Linux) / SMTC (Windows)
       (api as any)?.updateOsMedia?.({
@@ -150,7 +144,18 @@ function TrayBridge() {
       });
     })();
     return () => { cancelled = true; };
-  }, [currentTrack, isPlaying]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [currentTrack, isPlaying, language]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Keep the system widget timeline synchronized with the main player,
+  // including seeks and pause/resume. Avoid re-reading artwork on each tick.
+  useEffect(() => {
+    api?.updateWidgetPosition?.({
+      position: currentTimeRef.current,
+      duration: currentTrack?.duration ?? 0,
+      isPlaying,
+      sentAt: Date.now(),
+    });
+  }, [currentTime, currentTrack?.duration, isPlaying]);
 
   useEffect(() => {
     const cleanup = api?.onTrayAction?.((action: unknown) => {
@@ -207,7 +212,6 @@ function App() {
               for every platform, so the custom titlebar is always needed. */}
           {platformAPI && currentPlatform !== "android" && <TitleBar />}
           {platformAPI && currentPlatform !== "android" && <TourOverlay />}
-          {platformAPI && currentPlatform !== "android" && <VizTip />}
           <TrayBridge />
           <Player />
           <FloatingDownloadBadge />

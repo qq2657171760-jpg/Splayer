@@ -109,11 +109,11 @@ function SectionHeader({ icon, title }: { icon: React.ReactNode; title: string }
   );
 }
 
-function HScroll({ children }: { children: React.ReactNode }) {
+function HScroll({ children, showScrollbar = false }: { children: React.ReactNode; showScrollbar?: boolean }) {
   return (
     <div
-      className="flex gap-3 overflow-x-auto pb-2"
-      style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+      className="flex w-full min-w-0 max-w-full gap-3 overflow-x-auto overscroll-x-contain pb-2"
+      style={{ scrollbarWidth: showScrollbar ? "thin" : "none", msOverflowStyle: showScrollbar ? "auto" : "none" }}
     >
       {children}
     </div>
@@ -756,7 +756,7 @@ export function HomeDashboard() {
   if (dashView.kind === "artist") {
     return (
       <div className="flex-1 flex flex-col min-h-0 w-full overflow-hidden">
-        <ArtistDetailView
+         <ArtistDetailView
           group={dashView.group}
           onBack={() => setDashView({ kind: "dashboard" })}
           play={play}

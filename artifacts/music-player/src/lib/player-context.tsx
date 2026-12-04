@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { useI18n } from "@/lib/i18n";
 import type { ReactNode } from "react";
 import { extractMetadata, generateTrackId } from "./metadata";
 import {
@@ -88,7 +89,6 @@ interface PlayerContextValue {
   setReverbDecay: (v: number) => void;
   applyReverbPreset: (name: string) => void;
   // Visualizer
-  analyserRef: { current: AnalyserNode | null };
   addFiles: (files: File[]) => Promise<void>;
   playIndex: (index: number) => void;
   playFromList: (
@@ -144,8 +144,6 @@ interface PlayerContextValue {
   cancelDownload: (id: string) => void;
   miniMode: boolean;
   setMiniMode: (v: boolean) => void;
-  fsVizOpen: boolean;
-  setFsVizOpen: (v: boolean) => void;
   playEphemeral: (track: Track, startTime?: number) => void;
   // Jump buttons
   skipBackSecs: number;
@@ -162,13 +160,13 @@ interface PlayerContextValue {
 export type ButtonKey =
   | "shuffle" | "repeat" | "prevTrack" | "nextTrack"
   | "sleepTimer" | "speed" | "crossfade" | "volume"
-  | "equalizer" | "miniPlayer" | "fsVisualizer" | "lyrics" | "queue"
+  | "equalizer" | "miniPlayer" | "lyrics" | "queue"
   | "podcasts" | "audiobooks";
 
 export const BUTTON_VISIBILITY_DEFAULTS: Record<ButtonKey, boolean> = {
   shuffle: true, repeat: true, prevTrack: true, nextTrack: true,
   sleepTimer: true, speed: true, crossfade: true, volume: true,
-  equalizer: true, miniPlayer: true, fsVisualizer: true, lyrics: true, queue: true,
+  equalizer: true, miniPlayer: true, lyrics: true, queue: true,
   podcasts: true, audiobooks: true,
 };
 
@@ -206,6 +204,7 @@ function detectGameFromPath(filePath: string): string | null {
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
+  const { t } = useI18n();
   const [tracks, setTracks] = useState<Track[]>([]);
   const [ephemeralTracks, setEphemeralTracks] = useState<Track[]>([]);
   const ephemeralTracksRef = useRef<Track[]>([]);
@@ -940,7 +939,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         const fallbackPosition = currentTimeRef.current;
         if (event.reason) {
           console.warn("[WASAPI] Falling back to shared playback:", event.reason);
-          toast({ title: "WASAPI 独占输出不可用", description: "已自动切换到共享播放模式" });
+          toast({ title: t("WASAPI exclusive output unavailable"), description: t("Switched to shared playback automatically") });
         }
         playTrackById(activeId, fallbackPosition);
       } else if (event.type === "ended") {
@@ -1829,7 +1828,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const [downloads, setDownloads] = useState<ActiveDownload[]>([]);
   const [miniMode,  setMiniMode]  = useState(true);
-  const [fsVizOpen, setFsVizOpen] = useState(false);
 
   const [buttonVisibility, setButtonVisibilityState] = useState<Record<ButtonKey, boolean>>(() => {
     try {
@@ -2759,7 +2757,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       setReverbMix,
       setReverbDecay,
       applyReverbPreset,
-      analyserRef: waAnalyserRef,
       isMono,
       toggleMono,
       addFiles,
@@ -2801,8 +2798,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       cancelDownload,
       miniMode,
       setMiniMode,
-      fsVizOpen,
-      setFsVizOpen,
       playEphemeral,
       skipBackSecs,
       skipForwardSecs,
@@ -2890,8 +2885,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       cancelDownload,
       miniMode,
       setMiniMode,
-      fsVizOpen,
-      setFsVizOpen,
       playEphemeral,
       skipBackSecs,
       skipForwardSecs,

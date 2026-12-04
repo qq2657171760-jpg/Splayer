@@ -127,65 +127,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
   /** Read a file from disk by absolute path. Returns bytes + name + size. */
   readFile: (filePath) => ipcRenderer.invoke("read-file", filePath),
 
-  /** Toggle the always-on-top mini player widget window. */
-  toggleMiniWidget: () => ipcRenderer.send("toggle-mini-widget"),
-
-  /** Push current playback state to the mini widget. */
+  /** Persist current playback metadata for the Windows Widgets provider. */
   updateWidgetState: (state) => ipcRenderer.send("update-widget-state", state),
 
-  /** Send a control action from the widget (play-pause / prev / next / seek). */
-  widgetAction: (action) => ipcRenderer.send("widget-action", action),
-
-  /** Hide the widget window (widget close button). */
-  widgetHide: () => ipcRenderer.send("widget-hide"),
-
-  /** Restore the widget's saved position (sent from widget localStorage). */
-  widgetInitPosition: (pos) => ipcRenderer.send("widget-init-position", pos),
-
-  /** Receive track state updates in the widget window. */
-  onWidgetState: (cb) => {
-    const h = (_e, data) => cb(data);
-    ipcRenderer.on("widget-state", h);
-    return () => ipcRenderer.removeListener("widget-state", h);
-  },
-
-  /** Receive position-moved events in the widget window (for localStorage save). */
-  onWidgetMoved: (cb) => {
-    const h = (_e, pos) => cb(pos);
-    ipcRenderer.on("widget-moved", h);
-    return () => ipcRenderer.removeListener("widget-moved", h);
-  },
-
-  /** Subscribe to widget visibility changes in the main app. */
-  onMiniWidgetVisibility: (cb) => {
-    const h = (_e, data) => cb(data);
-    ipcRenderer.on("mini-widget-visibility", h);
-    return () => ipcRenderer.removeListener("mini-widget-visibility", h);
-  },
-
-  /** Open a URL in the user's default browser. */
-  openExternal: (url) => ipcRenderer.invoke("open-external", url),
-
-  /** Probe active render endpoints and their exact WASAPI exclusive PCM formats. */
-  wasapiProbe: () => ipcRenderer.invoke("wasapi:probe"),
-  /** Start raw PCM exclusive output from a local WAV file. */
-  wasapiStart: (filePath, trackId) => ipcRenderer.invoke("wasapi:start", { filePath, trackId }),
-  /** Stop the active WASAPI stream. */
-  wasapiStop: () => ipcRenderer.invoke("wasapi:stop"),
-  /** Pause, resume, seek, or stop the active WASAPI stream. */
-  wasapiCommand: (command, value) => ipcRenderer.invoke("wasapi:command", { command, value }),
-  /** Receive native output state and progress events. */
-  onWasapiEvent: (cb) => {
-    const handler = (_event, data) => cb(data);
-    ipcRenderer.on("wasapi:event", handler);
-    return () => ipcRenderer.removeListener("wasapi:event", handler);
-  },
-
-  /** Push Discord Rich Presence state from the renderer. */
-  discordRpcUpdate: (state) => ipcRenderer.send("discord-rpc-update", state),
-
-  /** Enable or disable Discord Rich Presence from the settings toggle. */
-  discordRpcSetEnabled: (enabled) => ipcRenderer.send("discord-rpc-set-enabled", enabled),
+  /** Persist playback timeline for the Windows Widgets provider. */
+  updateWidgetPosition: (timeline) => ipcRenderer.send("update-widget-position", timeline),
 
   /** Push current track + playback state to OS media integrations (MPRIS / SMTC). */
   updateOsMedia: (state) => ipcRenderer.send("update-os-media", state),
@@ -247,21 +193,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.on("yt-progress-merge", handler);
     return () => ipcRenderer.removeListener("yt-progress-merge", handler);
   },
-
-  /** Export an edited audio track via ffmpeg. wavBytes is a Uint8Array of a WAV file. */
-  editorExport: ({ wavBytes, format, quality, fileName, fadeIn, fadeOut }) =>
-    ipcRenderer.invoke("editor:export", { wavBytes, format, quality, fileName, fadeIn, fadeOut }),
-
-  /** Subscribe to editor export progress events (0–100). Returns unsubscribe fn. */
-  onEditorExportProgress: (cb) => {
-    const handler = (_e, data) => cb(data);
-    ipcRenderer.on("editor:export-progress", handler);
-    return () => ipcRenderer.removeListener("editor:export-progress", handler);
-  },
-
-  /** Add an exported file to the Splayer library. */
-  editorAddToLibrary: ({ filePath }) =>
-    ipcRenderer.invoke("editor:add-to-library", { filePath }),
 
   /** Check whether a YouTube cookies file is saved. */
   youtubeHasCookies: () => ipcRenderer.invoke("youtube:has-cookies"),
