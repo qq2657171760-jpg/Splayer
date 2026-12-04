@@ -127,75 +127,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
   /** Read a file from disk by absolute path. Returns bytes + name + size. */
   readFile: (filePath) => ipcRenderer.invoke("read-file", filePath),
 
-  /** Toggle the always-on-top mini player widget window. */
-  toggleMiniWidget: () => ipcRenderer.send("toggle-mini-widget"),
-
-  /** Update the active lyric line in the floating mini-player. */
-  updateWidgetLyrics: (line) => ipcRenderer.send("update-widget-lyrics", line),
-
-  /** Push track metadata and current state to the mini widget. */
+  /** Persist current playback metadata for the Windows Widgets provider. */
   updateWidgetState: (state) => ipcRenderer.send("update-widget-state", state),
 
-  /** Update only the timeline without sending cover art again. */
+  /** Persist playback timeline for the Windows Widgets provider. */
   updateWidgetPosition: (timeline) => ipcRenderer.send("update-widget-position", timeline),
-
-  /** Send a control action from the widget (play-pause / prev / next / seek). */
-  widgetAction: (action) => ipcRenderer.send("widget-action", action),
-
-  /** Hide the widget window (widget close button). */
-  widgetHide: () => ipcRenderer.send("widget-hide"),
-
-  /** Restore the widget's saved position (sent from widget localStorage). */
-  widgetInitPosition: (pos) => ipcRenderer.send("widget-init-position", pos),
-
-  /** Receive track state updates in the widget window. */
-  onWidgetState: (cb) => {
-    const h = (_e, data) => cb(data);
-    ipcRenderer.on("widget-state", h);
-    return () => ipcRenderer.removeListener("widget-state", h);
-  },
-
-  /** Receive position-moved events in the widget window (for localStorage save). */
-  onWidgetMoved: (cb) => {
-    const h = (_e, pos) => cb(pos);
-    ipcRenderer.on("widget-moved", h);
-    return () => ipcRenderer.removeListener("widget-moved", h);
-  },
-
-  /** Subscribe to widget visibility changes in the main app. */
-  onMiniWidgetVisibility: (cb) => {
-    const h = (_e, data) => cb(data);
-    ipcRenderer.on("mini-widget-visibility", h);
-    return () => ipcRenderer.removeListener("mini-widget-visibility", h);
-  },
-
-  /** Open a URL in the user's default browser. */
-  openExternal: (url) => ipcRenderer.invoke("open-external", url),
-
-  /** Sift process-loopback capture and silence-aware export. */
-  siftList: () => ipcRenderer.invoke("sift:list"),
-  siftStart: (args) => ipcRenderer.invoke("sift:start", args),
-  siftStatus: () => ipcRenderer.invoke("sift:status"),
-  siftStop: () => ipcRenderer.invoke("sift:stop"),
-  siftRecover: (args) => ipcRenderer.invoke("sift:recover", args),
-  siftChooseRecoveryFile: () => ipcRenderer.invoke("sift:choose-recovery-file"),
-  siftOpenFile: (filePath) => ipcRenderer.invoke("sift:open-file", filePath),
-  siftShowInFolder: (filePath) => ipcRenderer.invoke("sift:show-in-folder", filePath),
-
-  /** Probe active render endpoints and their exact WASAPI exclusive PCM formats. */
-  wasapiProbe: () => ipcRenderer.invoke("wasapi:probe"),
-  /** Start raw PCM exclusive output from a local WAV file. */
-  wasapiStart: (filePath, trackId) => ipcRenderer.invoke("wasapi:start", { filePath, trackId }),
-  /** Stop the active WASAPI stream. */
-  wasapiStop: () => ipcRenderer.invoke("wasapi:stop"),
-  /** Pause, resume, seek, or stop the active WASAPI stream. */
-  wasapiCommand: (command, value) => ipcRenderer.invoke("wasapi:command", { command, value }),
-  /** Receive native output state and progress events. */
-  onWasapiEvent: (cb) => {
-    const handler = (_event, data) => cb(data);
-    ipcRenderer.on("wasapi:event", handler);
-    return () => ipcRenderer.removeListener("wasapi:event", handler);
-  },
 
   /** Push current track + playback state to OS media integrations (MPRIS / SMTC). */
   updateOsMedia: (state) => ipcRenderer.send("update-os-media", state),
