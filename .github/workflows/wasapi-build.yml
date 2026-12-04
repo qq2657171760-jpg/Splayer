@@ -24,6 +24,10 @@ on:
       - feature/wasapi-exclusive-zh-cn
   workflow_dispatch:
 
+concurrency:
+  group: windows-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate-windows:
     runs-on: windows-latest
