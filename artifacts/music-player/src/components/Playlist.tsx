@@ -11,8 +11,6 @@ import {
   ImagePlus,
   ListMusic,
   ListOrdered,
-  Maximize2,
-  Minimize2,
   Music,
   MoreHorizontal,
   Palette,
@@ -98,8 +96,6 @@ interface PlaylistProps {
   onOpenAppearance?: () => void;
   onOpenSettings?: () => void;
   onOpenShortcuts?: () => void;
-  miniMode?: boolean;
-  onToggleMini?: () => void;
 }
 
 export function Playlist({
@@ -111,8 +107,6 @@ export function Playlist({
   onOpenAppearance,
   onOpenSettings,
   onOpenShortcuts,
-  miniMode,
-  onToggleMini,
 }: PlaylistProps = {}) {
   const { buttonVisibility: bv } = usePlayer();
   const { t } = useI18n();
@@ -156,19 +150,6 @@ export function Playlist({
     >
       {platformAPI?.platform !== "android" && (
         <div className="flex items-center justify-end px-3 py-0.5 shrink-0">
-          {onToggleMini && bv.miniPlayer && (
-            <Button
-              size="sm"
-              variant={miniMode ? "default" : "ghost"}
-              className="gap-2 mr-1"
-              onClick={onToggleMini}
-              title={t(miniMode ? "Return to full player (P)" : "Switch to mini player (P)")}
-            >
-              {miniMode
-                ? <><Maximize2 className="w-3.5 h-3.5" /> {t("Full Player")}</>
-                : <><Minimize2 className="w-3.5 h-3.5" /> {t("Mini Player")}</>}
-            </Button>
-          )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="sm" variant="ghost" className="gap-2" data-testid="button-header-add">
