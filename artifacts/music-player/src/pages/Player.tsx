@@ -337,24 +337,15 @@ export default function Player() {
               {miniMode ? (
                 <ErrorBoundary>
                   <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-                    {isWin32 && embeddedMiniOpen && hasTracks && (
-                      <div
-                        data-testid="mini-player-horizontal-scroll"
-                        className="w-full shrink-0 overflow-x-auto overflow-y-hidden px-6 py-3"
-                        style={{ scrollbarWidth: "thin" }}
-                      >
-                        <div className="flex w-max min-w-full items-center gap-3">
-                          <MiniPlayer
-                            embedded
-                            onExpand={() => { setEmbeddedMiniOpen(false); setMiniMode(false); }}
-                            onHide={() => setEmbeddedMiniOpen(false)}
-                          />
-                        </div>
-                      </div>
-                    )}
-                    <div className="flex-1 min-h-0 overflow-hidden">
-                      <HomeDashboard />
-                    </div>
+                    <HomeDashboard
+                      miniPlayer={isWin32 && embeddedMiniOpen && hasTracks ? (
+                        <MiniPlayer
+                          embedded
+                          onExpand={() => { setEmbeddedMiniOpen(false); setMiniMode(false); }}
+                          onHide={() => setEmbeddedMiniOpen(false)}
+                        />
+                      ) : undefined}
+                    />
                   </div>
                 </ErrorBoundary>
               ) : hasTracks ? (
