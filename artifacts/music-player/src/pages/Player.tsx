@@ -85,13 +85,13 @@ export default function Player() {
   }, []);
 
   useEffect(() => {
+    if (platformAPI?.platform !== "win32") return;
     const handleWindowMinimize = () => {
-      if (platformAPI?.platform !== "win32" || tracks.length === 0) return;
+      if (tracks.length === 0) return;
       setMiniMode(true);
       setEmbeddedMiniOpen(true);
     };
-    window.addEventListener("splayer-window-minimize", handleWindowMinimize);
-    return () => window.removeEventListener("splayer-window-minimize", handleWindowMinimize);
+    return platformAPI.onWindowMinimized?.(handleWindowMinimize);
   }, [tracks.length, setMiniMode]);
 
   // Entering the Home Dashboard is the compact/home playback mode. On Windows,
