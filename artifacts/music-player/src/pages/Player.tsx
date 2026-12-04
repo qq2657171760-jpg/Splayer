@@ -176,7 +176,7 @@ export default function Player() {
 
   const hasTracks = tracks.length > 0;
 
-  // Keep the compact dashboard wide; the embedded Mini Player owns playback controls.
+  // Keep the compact dashboard wide; Windows playback controls live in the native desktop widget.
   const effectiveSidebarOpen = sidebarOpen && !miniMode;
 
   const isAndroid = currentPlatform === "android";
