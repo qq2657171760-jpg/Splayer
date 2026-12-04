@@ -158,10 +158,6 @@ function TrayBridge() {
   }, [currentTime, currentTrack?.duration, isPlaying]);
 
   useEffect(() => {
-    api?.updateWidgetLyrics?.(lyricLine);
-  }, [lyricLine]);
-
-  useEffect(() => {
     const cleanup = api?.onTrayAction?.((action: unknown) => {
       console.log("[TrayBridge] onTrayAction received:", action);
       if (action === "play-pause") {
