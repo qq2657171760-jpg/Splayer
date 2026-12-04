@@ -720,34 +720,34 @@ function WasapiOutputSection() {
     try {
       setProbe(await platformAPI.wasapiProbe());
     } catch (error) {
-      setProbe({ available: false, reason: t(error instanceof Error ? error.message : "设备探测失败") });
+      setProbe({ available: false, reason: t(error instanceof Error ? error.message : "Device probing failed") });
     } finally { setProbing(false); }
   }
 
   return (
     <div className="space-y-4 py-1">
       <div>
-        <p className="text-sm font-medium text-foreground">{t("自动音频输出")}</p>
-        <p className="text-xs text-muted-foreground mt-1">{t("导入时自动识别格式：Windows 本地 WAV 优先使用 WASAPI 独占输出；MP3、FLAC 等其他格式使用系统共享播放。设备不支持或独占打开失败时自动回退共享播放。")}</p>
-        <p className="text-[11px] text-muted-foreground mt-2">{t("WAV 独占输出按源文件采样率、声道数和位深直通，不重采样、不改位深，也不经过应用音量、均衡器、混响、变速或交叉淡化。请使用 DAC / 耳机 / Windows 设备硬件音量调节。")}</p>
+        <p className="text-sm font-medium text-foreground">{t("Automatic audio output")}</p>
+        <p className="text-xs text-muted-foreground mt-1">{t("Automatically detect formats on import: local WAV files on Windows prefer WASAPI exclusive output; other formats such as MP3 and FLAC use shared system playback. Fall back to shared playback if the device is unsupported or exclusive mode cannot be opened.")}</p>
+        <p className="text-[11px] text-muted-foreground mt-2">{t("WAV exclusive output passes through the source sample rate, channel count, and bit depth without resampling or bit-depth conversion, and bypasses app volume, equalizer, reverb, playback speed, and crossfade. Adjust volume using your DAC, headphones, or Windows device hardware controls.")}</p>
       </div>
       <div className="border-t border-card-border pt-3 space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-medium text-foreground">{t("输出设备能力探测")}</p>
-            <p className="text-xs text-muted-foreground mt-0.5">{t("读取活动输出端点的共享格式和可用独占 PCM 格式")}</p>
+            <p className="text-sm font-medium text-foreground">{t("Output device capability check")}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{t("Read the active output endpoint's shared format and available exclusive PCM formats")}</p>
           </div>
-          <Button size="sm" variant="outline" onClick={detectDevices} disabled={!isWindows || probing}>{probing ? t("探测中…") : t("检测设备")}</Button>
+          <Button size="sm" variant="outline" onClick={detectDevices} disabled={!isWindows || probing}>{probing ? t("Probing…") : t("Detect devices")}</Button>
         </div>
-        {!isWindows && <p className="text-xs text-muted-foreground">{t("WASAPI 仅支持 Windows 桌面版。")}</p>}
+        {!isWindows && <p className="text-xs text-muted-foreground">{t("WASAPI is only available in the Windows desktop app.")}</p>}
         {probe && !probe.available && <p className="text-xs text-amber-500">{t(probe.reason || "没有检测到 WASAPI 输出设备")}</p>}
-        {probe?.available && (probe.devices?.length ?? 0) === 0 && <p className="text-xs text-muted-foreground">{t("Windows 没有返回活动的音频输出端点。")}</p>}
+        {probe?.available && (probe.devices?.length ?? 0) === 0 && <p className="text-xs text-muted-foreground">{t("Windows did not return an active audio output endpoint.")}</p>}
         {probe?.devices?.map((device) => (
           <div key={device.id} className="rounded-lg border border-card-border p-3 space-y-2">
-            <div><p className="text-sm font-medium text-foreground">{device.name}</p><p className="text-xs text-muted-foreground">{t("系统共享格式：")}{device.mixFormat}</p></div>
+            <div><p className="text-sm font-medium text-foreground">{device.name}</p><p className="text-xs text-muted-foreground">{t("System shared format:")}{device.mixFormat}</p></div>
             <div>
-              <p className="text-[11px] font-medium text-foreground mb-1">{t("独占模式探测通过的 PCM 格式")}</p>
-              {device.exclusiveFormats.length ? <div className="flex flex-wrap gap-1.5">{device.exclusiveFormats.map((format) => <span key={format} className="rounded bg-muted px-2 py-1 text-[10px] text-muted-foreground">{format}</span>)}</div> : <p className="text-xs text-amber-500">{t("未探测到通用 16 / 24 / 32 位 PCM 格式；播放时将自动回退共享模式。")}</p>}
+              <p className="text-[11px] font-medium text-foreground mb-1">{t("PCM formats that passed exclusive-mode probing")}</p>
+              {device.exclusiveFormats.length ? <div className="flex flex-wrap gap-1.5">{device.exclusiveFormats.map((format) => <span key={format} className="rounded bg-muted px-2 py-1 text-[10px] text-muted-foreground">{format}</span>)}</div> : <p className="text-xs text-amber-500">{t("No common 16 / 24 / 32-bit PCM formats were detected; playback will automatically fall back to shared mode.")}</p>}
             </div>
           </div>
         ))}
@@ -822,7 +822,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Settings className="w-4 h-4 text-primary" />
-            {t("设置")}
+            {t("Settings")}
           </DialogTitle>
         </DialogHeader>
 
@@ -838,7 +838,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
             )}
           >
             <FolderOpen className="w-3 h-3" />
-            {t("文件夹")}
+            {t("Folders")}
           </button>
           <button
             onClick={() => setTab("downloads")}
@@ -850,7 +850,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
             )}
           >
             <Download className="w-3 h-3" />
-            {t("下载")}
+            {t("Downloads")}
           </button>
           <button
             onClick={() => setTab("behavior")}
@@ -862,7 +862,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
             )}
           >
             <Monitor className="w-3 h-3" />
-            {t("行为")}
+            {t("Behavior")}
           </button>
           <button
             onClick={() => setTab("buttons")}
@@ -874,7 +874,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
             )}
           >
             <Gamepad2 className="w-3 h-3" />
-            {t("按键")}
+            {t("Buttons")}
           </button>
           <button
             onClick={() => setTab("backup")}
@@ -886,7 +886,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
             )}
           >
             <Archive className="w-3 h-3" />
-            {t("备份")}
+            {t("Backup")}
           </button>
           <button
             onClick={() => setTab("audio")}
@@ -898,7 +898,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
             )}
           >
             <Monitor className="w-3 h-3" />
-            {t("音频")}
+            {t("Audio")}
           </button>
         </div>
 
@@ -953,7 +953,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
         {tab === "downloads" && (
           <div className="py-1 overflow-x-hidden">
             <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">
-              {t("下载记录")}
+              {t("Download history")}
             </p>
             <DownloadsView />
           </div>
@@ -966,7 +966,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
               <>
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">
-                    {t("应用行为")}
+                    {t("App behavior")}
                   </p>
                   <div className="space-y-5">
                     <StartOnBootSection />
@@ -977,7 +977,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
                 <hr className="border-card-border" />
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">
-                    {t("系统媒体")}
+                    {t("System media")}
                   </p>
                   <OsMediaSection />
                 </div>
@@ -986,7 +986,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
                 <hr className="border-card-border" />
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">
-                    {t("使用引导")}
+                    {t("Getting started")}
                   </p>
                   <Button
                     variant="outline"
@@ -1007,7 +1007,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
         {tab === "buttons" && (
           <div className="py-1 overflow-y-auto max-h-[420px]">
             <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">
-              {t("播放控制")}
+              {t("Playback controls")}
             </p>
             <ButtonsSection />
           </div>
@@ -1017,7 +1017,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
         {tab === "backup" && (
           <div className="py-1">
             <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">
-              {t("备份与恢复")}
+              {t("Backup & restore")}
             </p>
             <BackupSection />
           </div>
