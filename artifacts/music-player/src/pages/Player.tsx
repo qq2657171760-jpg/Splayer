@@ -309,7 +309,7 @@ export default function Player() {
               {miniMode ? (
                 <ErrorBoundary>
                   <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-
+                    <HomeDashboard />
                   </div>
                 </ErrorBoundary>
               ) : hasTracks ? (
