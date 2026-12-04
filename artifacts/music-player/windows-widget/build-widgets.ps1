@@ -34,7 +34,7 @@ try {
   $Pfx = Join-Path $Out "SplayerWidgets-signing.pfx"
   $Cer = Join-Path $Out "SplayerWidgets.cer"
   Export-PfxCertificate -Cert $Cert -FilePath $Pfx -Password $Password | Out-Null
-  Export-Certificate -Cert $Cert -FilePath $Cer | Out-Null
+  Export-Certificate -Cert $Cert -FilePath $Cer -Force | Out-Null
   & $SignTool.FullName sign /fd SHA256 /f $Pfx /p "SplayerWidgetBuildOnly" $Msix
   if ($LASTEXITCODE -ne 0) { throw "signtool sign failed with exit code $LASTEXITCODE" }
   Remove-Item $Pfx -Force
