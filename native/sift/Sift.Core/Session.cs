@@ -10,7 +10,7 @@ public sealed class Session : IAsyncDisposable
     readonly Detector detector;
     readonly Options options;
     readonly string raw, format, stem;
-    readonly Process target;
+    readonly Process? target;
     readonly long identity;
     Task? worker;
     long estimatedFrames;
@@ -27,17 +27,17 @@ public sealed class Session : IAsyncDisposable
         {
             try
             {
-                return target.HasExited || target.StartTime.Ticks != identity;
+                return target is not null && (target.HasExited || target.StartTime.Ticks != identity);
             }
             catch { return true; }
         }
     }
     public Exception? Error => capture.Failure ?? (worker?.Exception?.GetBaseException());
-    Session(Capture c, Process p, Options o, string folder, string format, int bitrateKbps = 192)
+    Session(Capture c, Process? p, Options o, string folder, string format, int bitrateKbps = 192)
     {
         capture = c;
         target = p;
-        identity = p.StartTime.Ticks;
+        identity = p?.StartTime.Ticks ?? 0;
         options = o;
         detector = new(o);
         this.format = format;
@@ -45,7 +45,7 @@ public sealed class Session : IAsyncDisposable
         stem = Path.Combine(folder, $"Sift_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}_{Guid.NewGuid().ToString("N")[..6]}");
         raw = stem + ".sift-pcm";
     }
-    public static async Task<Session> Start(int pid, Options o, string folder, string format, int bitrateKbps = 192)
+    public static async Task<Session> Start(int? pid, string? deviceId, Options o, string folder, string format, int bitrateKbps = 192)
     {
         o.Validate();
         if (!Directory.Exists(folder))
@@ -59,13 +59,14 @@ public sealed class Session : IAsyncDisposable
             AudioOutput.CheckMp3Support(bitrateKbps);
         if (format == "FLAC" && !File.Exists(Export.FlacPath))
             throw new FileNotFoundException("Falta el codificador FLAC. Ejecuta bootstrap.ps1.");
-        var p = Process.GetProcessById(pid);
+        if (pid.HasValue && pid.Value <= 0) throw new ArgumentOutOfRangeException(nameof(pid));
+        Process? p = pid.HasValue ? Process.GetProcessById(pid.Value) : null;
         Capture? c = null;
         Session? s = null;
         FileStream? file = null;
         try
         {
-            c = await Capture.Open((uint)pid);
+            c = await Capture.Open(pid.HasValue ? (uint)pid.Value : null, deviceId);
             s = new(c, p, o, folder, format, bitrateKbps);
             file = new FileStream(s.raw, FileMode.CreateNew, FileAccess.Write, FileShare.Read, 65536, FileOptions.SequentialScan);
             File.WriteAllText(s.raw + ".json", JsonSerializer.Serialize(new
@@ -76,14 +77,16 @@ public sealed class Session : IAsyncDisposable
                 Options = o,
                 Format = format,
                 BitrateKbps = AudioOutput.IsLossy(format) ? bitrateKbps : (int?)null,
-                ProcessId = pid
+                CaptureMode = pid.HasValue ? "process" : "system",
+                ProcessId = pid,
+                OutputDeviceId = deviceId
             }));
             s.worker = Task.Run(async () => { using (file) { await foreach (var b in c.Packets.ReadAllAsync()) { file.Write(b); s.detector.Push(b); Interlocked.Exchange(ref s.estimatedFrames, s.detector.EstimatedSavedFrames); } file.Flush(true); } });
             c.Start();
             s.clock.Start();
             return s;
         }
-        catch { if (s?.worker == null) file?.Dispose(); if (c != null) await c.DisposeAsync(); if (s?.worker != null) { try { await s.worker; } catch { } } p.Dispose(); throw; }
+        catch { if (s?.worker == null) file?.Dispose(); if (c != null) await c.DisposeAsync(); if (s?.worker != null) { try { await s.worker; } catch { } } p?.Dispose(); throw; }
     }
     public async Task<IReadOnlyList<RecordingResult>> Stop()
     {
@@ -136,6 +139,6 @@ public sealed class Session : IAsyncDisposable
             }
             catch { }
         }
-        target.Dispose();
+        target?.Dispose();
     }
 }
