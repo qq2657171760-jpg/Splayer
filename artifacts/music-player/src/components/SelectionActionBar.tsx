@@ -72,7 +72,7 @@ export function SelectionActionBar({
 
   // On Android in mini-mode the MiniPlayer card sits 104 px from the bottom.
   // Add 112 px of bottom padding so the action bar clears it.
-  const androidMiniPad = currentPlatform === "android" && miniMode;
+  const androidMiniPad = false && miniMode;
 
   return (
     <>

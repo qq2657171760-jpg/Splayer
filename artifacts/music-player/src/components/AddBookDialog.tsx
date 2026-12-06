@@ -16,7 +16,7 @@ interface Props {
 }
 
 export function AddBookDialog({ open, onOpenChange, onAddUrl, onAddFile }: Props) {
-  const [tab,     setTab]     = useState<AddTab>(currentPlatform === "android" ? "file" : "url");
+  const [tab,     setTab]     = useState<AddTab>(false ? "file" : "url");
   const [url,     setUrl]     = useState("");
   const [loading, setLoading] = useState(false);
   const [error,   setError]   = useState<string | null>(null);
@@ -75,7 +75,7 @@ export function AddBookDialog({ open, onOpenChange, onAddUrl, onAddFile }: Props
         </DialogHeader>
 
         {/* Tab switcher — hidden on Android (local files only) */}
-        {currentPlatform !== "android" && (
+        {true && (
           <div className="flex gap-1 p-1 bg-muted/40 rounded-md">
             {(["url", "file"] as AddTab[]).map((t) => (
               <button

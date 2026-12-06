@@ -6,16 +6,27 @@ on:
       - feature/wasapi-exclusive-zh-cn
     paths:
       - "artifacts/music-player/native/wasapi/**"
+      - "artifacts/music-player/native/sift/**"
+      - "native/sift/**"
+      - "artifacts/music-player/scripts/build-sift.*"
       - "artifacts/music-player/scripts/build-wasapi.mjs"
       - "artifacts/music-player/src/**"
       - "artifacts/music-player/electron/**"
+      - "artifacts/music-player/windows-widget/**"
       - "artifacts/music-player/package.json"
+      - "pnpm-lock.yaml"
+      - "README.md"
       - "artifacts/music-player/tsconfig.json"
       - ".github/workflows/wasapi-build.yml"
   pull_request:
     branches:
       - main
+      - feature/wasapi-exclusive-zh-cn
   workflow_dispatch:
+
+concurrency:
+  group: windows-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   validate-windows:
@@ -27,6 +38,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Set up .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
         with:
@@ -39,6 +54,15 @@ jobs:
       - name: Compile WASAPI native worker
         working-directory: artifacts/music-player
         run: node scripts/build-wasapi.mjs
+      - name: Compile Sift process-loopback service
+        working-directory: artifacts/music-player
+        run: node scripts/build-sift.mjs
+      - name: Upload Sift capture service
+        uses: actions/upload-artifact@v4
+        with:
+          name: splayer-sift-x64
+          path: artifacts/music-player/resources/sift/Sift.Service.exe
+          if-no-files-found: error
       - name: Upload native worker build
         uses: actions/upload-artifact@v4
         with:
@@ -47,6 +71,14 @@ jobs:
           if-no-files-found: error
       - name: Build Windows installer
         run: pnpm --filter @workspace/music-player dist:win
+      - name: Upload Windows Widgets provider package
+        uses: actions/upload-artifact@v4
+        with:
+          name: splayer-windows-widgets-msix
+          path: |
+            artifacts/music-player/resources/widgets/SplayerWidgets.msix
+            artifacts/music-player/resources/widgets/SplayerWidgets.cer
+          if-no-files-found: error
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:

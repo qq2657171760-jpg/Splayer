@@ -1,15 +1,8 @@
 import { useState, useRef, useEffect } from "react";
-import { Browser } from "@capacitor/browser";
 import { platformAPI, currentPlatform } from "@/lib/platform-api";
 
-const isAndroid = currentPlatform === "android";
-
 async function openUrl(url: string) {
-  if (isAndroid) {
-    await Browser.open({ url });
-  } else {
-    (platformAPI as any)?.openExternal?.(url);
-  }
+  (platformAPI as any)?.openExternal?.(url);
 }
 import { Archive, Download, FolderOpen, Gamepad2, Monitor, Settings, Upload, PlayCircle } from "lucide-react";
 import { usePlayer } from "@/lib/player-context";
@@ -627,56 +620,6 @@ function OsMediaSection() {
   );
 }
 
-// ── DiscordSection ────────────────────────────────────────────────────────────
-
-function DiscordSection() {
-  const [enabled, setEnabled] = useState(
-    () => localStorage.getItem("discord-rpc-enabled") !== "false",
-  );
-
-  function toggle() {
-    const next = !enabled;
-    setEnabled(next);
-    try { localStorage.setItem("discord-rpc-enabled", next ? "true" : "false"); } catch {}
-    (platformAPI as any)?.discordRpcSetEnabled?.(next);
-  }
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-foreground">Discord Rich Presence</p>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Show the currently playing song on your Discord profile.
-            Requires Discord to be running.
-          </p>
-        </div>
-        <button
-          onClick={toggle}
-          className={cn(
-            "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200",
-            enabled ? "bg-primary" : "bg-muted",
-          )}
-          role="switch"
-          aria-checked={enabled}
-        >
-          <span
-            className={cn(
-              "pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-sm transform transition-transform duration-200",
-              enabled ? "translate-x-5" : "translate-x-0",
-            )}
-          />
-        </button>
-      </div>
-      {!platformAPI && (
-        <p className="text-xs text-muted-foreground/60 italic">
-          Discord Rich Presence only works in the desktop app.
-        </p>
-      )}
-    </div>
-  );
-}
-
 // ── ButtonsSection ────────────────────────────────────────────────────────────
 
 type ButtonDef = { key: ButtonKey; label: string; desc: string; desktopOnly?: true };
@@ -691,8 +634,6 @@ const BUTTON_DEFS: ButtonDef[] = [
   { key: "crossfade",    label: "Crossfade",             desc: "Blend between tracks with a crossfade" },
   { key: "volume",       label: "Volume",                desc: "Volume slider and mute button", desktopOnly: true },
   { key: "equalizer",    label: "Equalizer",             desc: "Open the EQ and audio effects panel" },
-  { key: "miniPlayer",   label: "Mini Player",           desc: "Switch to the compact player view", desktopOnly: true },
-  { key: "fsVisualizer", label: "Fullscreen Visualizer", desc: "Show the full-screen audio visualizer", desktopOnly: true },
   { key: "lyrics",       label: "Lyrics",                desc: "Toggle the lyrics overlay on the album art", desktopOnly: true },
   { key: "queue",        label: "Queue",                 desc: "View and manage the playback queue" },
   { key: "podcasts",     label: "Podcasts",              desc: "Show or hide the Podcasts tab in the library", desktopOnly: true },
@@ -722,7 +663,7 @@ function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
 
 function ButtonsSection() {
   const { buttonVisibility, setButtonVisibility, resetButtonVisibility } = usePlayer();
-  const visible = BUTTON_DEFS.filter((d) => !d.desktopOnly || !isAndroid);
+  const visible = BUTTON_DEFS.filter((d) => !d.desktopOnly || currentPlatform === "electron");
 
   return (
     <div className="space-y-1 py-1">
@@ -761,6 +702,7 @@ type WasapiProbe = {
 };
 
 function WasapiOutputSection() {
+  const { t } = useI18n();
   const [probe, setProbe] = useState<WasapiProbe | null>(null);
   const [probing, setProbing] = useState(false);
   const isWindows = platformAPI?.platform === "win32";
@@ -771,34 +713,34 @@ function WasapiOutputSection() {
     try {
       setProbe(await platformAPI.wasapiProbe());
     } catch (error) {
-      setProbe({ available: false, reason: error instanceof Error ? error.message : "设备探测失败" });
+      setProbe({ available: false, reason: t(error instanceof Error ? error.message : "Device probing failed") });
     } finally { setProbing(false); }
   }
 
   return (
     <div className="space-y-4 py-1">
       <div>
-        <p className="text-sm font-medium text-foreground">自动音频输出</p>
-        <p className="text-xs text-muted-foreground mt-1">导入时自动识别格式：Windows 本地 WAV 优先使用 WASAPI 独占输出；MP3、FLAC 等其他格式使用系统共享播放。设备不支持或独占打开失败时自动回退共享播放。</p>
-        <p className="text-[11px] text-muted-foreground mt-2">WAV 独占输出按源文件采样率、声道数和位深直通，不重采样、不改位深，也不经过应用音量、均衡器、混响、变速或交叉淡化。请使用 DAC / 耳机 / Windows 设备硬件音量调节。</p>
+        <p className="text-sm font-medium text-foreground">{t("Automatic audio output")}</p>
+        <p className="text-xs text-muted-foreground mt-1">{t("Automatically detect formats on import: local WAV files on Windows prefer WASAPI exclusive output; other formats such as MP3 and FLAC use shared system playback. Fall back to shared playback if the device is unsupported or exclusive mode cannot be opened.")}</p>
+        <p className="text-[11px] text-muted-foreground mt-2">{t("WAV exclusive output passes through the source sample rate, channel count, and bit depth without resampling or bit-depth conversion, and bypasses app volume, equalizer, reverb, playback speed, and crossfade. Adjust volume using your DAC, headphones, or Windows device hardware controls.")}</p>
       </div>
       <div className="border-t border-card-border pt-3 space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-medium text-foreground">输出设备能力探测</p>
-            <p className="text-xs text-muted-foreground mt-0.5">读取活动输出端点的共享格式和可用独占 PCM 格式</p>
+            <p className="text-sm font-medium text-foreground">{t("Output device capability check")}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{t("Read the active output endpoint's shared format and available exclusive PCM formats")}</p>
           </div>
-          <Button size="sm" variant="outline" onClick={detectDevices} disabled={!isWindows || probing}>{probing ? "探测中…" : "检测设备"}</Button>
+          <Button size="sm" variant="outline" onClick={detectDevices} disabled={!isWindows || probing}>{probing ? t("Probing…") : t("Detect devices")}</Button>
         </div>
-        {!isWindows && <p className="text-xs text-muted-foreground">WASAPI 仅支持 Windows 桌面版。</p>}
-        {probe && !probe.available && <p className="text-xs text-amber-500">{probe.reason || "没有检测到 WASAPI 输出设备"}</p>}
-        {probe?.available && (probe.devices?.length ?? 0) === 0 && <p className="text-xs text-muted-foreground">Windows 没有返回活动的音频输出端点。</p>}
+        {!isWindows && <p className="text-xs text-muted-foreground">{t("WASAPI is only available in the Windows desktop app.")}</p>}
+        {probe && !probe.available && <p className="text-xs text-amber-500">{t(probe.reason || "No WASAPI output devices were detected")}</p>}
+        {probe?.available && (probe.devices?.length ?? 0) === 0 && <p className="text-xs text-muted-foreground">{t("Windows did not return an active audio output endpoint.")}</p>}
         {probe?.devices?.map((device) => (
           <div key={device.id} className="rounded-lg border border-card-border p-3 space-y-2">
-            <div><p className="text-sm font-medium text-foreground">{device.name}</p><p className="text-xs text-muted-foreground">系统共享格式：{device.mixFormat}</p></div>
+            <div><p className="text-sm font-medium text-foreground">{device.name}</p><p className="text-xs text-muted-foreground">{t("System shared format:")}{device.mixFormat}</p></div>
             <div>
-              <p className="text-[11px] font-medium text-foreground mb-1">独占模式探测通过的 PCM 格式</p>
-              {device.exclusiveFormats.length ? <div className="flex flex-wrap gap-1.5">{device.exclusiveFormats.map((format) => <span key={format} className="rounded bg-muted px-2 py-1 text-[10px] text-muted-foreground">{format}</span>)}</div> : <p className="text-xs text-amber-500">未探测到通用 16 / 24 / 32 位 PCM 格式；播放时将自动回退共享模式。</p>}
+              <p className="text-[11px] font-medium text-foreground mb-1">{t("PCM formats that passed exclusive-mode probing")}</p>
+              {device.exclusiveFormats.length ? <div className="flex flex-wrap gap-1.5">{device.exclusiveFormats.map((format) => <span key={format} className="rounded bg-muted px-2 py-1 text-[10px] text-muted-foreground">{format}</span>)}</div> : <p className="text-xs text-amber-500">{t("No common 16 / 24 / 32-bit PCM formats were detected; playback will automatically fall back to shared mode.")}</p>}
             </div>
           </div>
         ))}
@@ -831,6 +773,7 @@ interface Props {
 }
 
 export function SettingsDialog({ open, onOpenChange }: Props) {
+  const { t } = useI18n();
   const [tab, setTab] = useState<Tab>("folders");
   const [folderKey, setFolderKey] = useState(0);
 
@@ -872,7 +815,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Settings className="w-4 h-4 text-primary" />
-            设置
+            {t("Settings")}
           </DialogTitle>
         </DialogHeader>
 
@@ -888,7 +831,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
             )}
           >
             <FolderOpen className="w-3 h-3" />
-            文件夹
+            {t("Folders")}
           </button>
           <button
             onClick={() => setTab("downloads")}
@@ -900,7 +843,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
             )}
           >
             <Download className="w-3 h-3" />
-            下载
+            {t("Downloads")}
           </button>
           <button
             onClick={() => setTab("behavior")}
@@ -912,7 +855,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
             )}
           >
             <Monitor className="w-3 h-3" />
-            行为
+            {t("Behavior")}
           </button>
           <button
             onClick={() => setTab("buttons")}
@@ -924,7 +867,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
             )}
           >
             <Gamepad2 className="w-3 h-3" />
-            按键
+            {t("Buttons")}
           </button>
           <button
             onClick={() => setTab("backup")}
@@ -936,7 +879,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
             )}
           >
             <Archive className="w-3 h-3" />
-            备份
+            {t("Backup")}
           </button>
           <button
             onClick={() => setTab("audio")}
@@ -948,7 +891,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
             )}
           >
             <Monitor className="w-3 h-3" />
-            音频
+            {t("Audio")}
           </button>
         </div>
 
@@ -1003,7 +946,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
         {tab === "downloads" && (
           <div className="py-1 overflow-x-hidden">
             <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">
-              下载记录
+              {t("Download history")}
             </p>
             <DownloadsView />
           </div>
@@ -1012,11 +955,11 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
         {/* ── Behavior tab ── */}
         {tab === "behavior" && (
           <div className="py-1 space-y-5">
-            {!isAndroid && (
+            {currentPlatform === "electron" && (
               <>
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">
-                    应用行为
+                    {t("App behavior")}
                   </p>
                   <div className="space-y-5">
                     <StartOnBootSection />
@@ -1027,23 +970,16 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
                 <hr className="border-card-border" />
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">
-                    系统媒体
+                    {t("System media")}
                   </p>
                   <OsMediaSection />
-                </div>
-                <hr className="border-card-border" />
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">
-                    Discord
-                  </p>
-                  <DiscordSection />
                 </div>
                 <hr className="border-card-border" />
                 <LanguageSection />
                 <hr className="border-card-border" />
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">
-                    使用引导
+                    {t("Getting started")}
                   </p>
                   <Button
                     variant="outline"
@@ -1064,7 +1000,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
         {tab === "buttons" && (
           <div className="py-1 overflow-y-auto max-h-[420px]">
             <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">
-              播放控制
+              {t("Playback controls")}
             </p>
             <ButtonsSection />
           </div>
@@ -1074,7 +1010,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
         {tab === "backup" && (
           <div className="py-1">
             <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">
-              备份与恢复
+              {t("Backup & restore")}
             </p>
             <BackupSection />
           </div>

@@ -5,6 +5,7 @@ const fs     = require("fs/promises");
 const fsSync = require("fs");
 const http = require("http");
 const os = require("os");
+const nodeNet = require("net");
 
 // Native Windows WASAPI exclusive-mode PCM output worker.
 let _wasapiProcess = null;
@@ -112,12 +113,21 @@ if (!_gotSingleInstanceLock) {
   process.exit(0);
 }
 
-app.on("second-instance", () => {
-  // First instance receives this event when a second launch is attempted.
-  // Bring the existing window back to focus, restoring it if minimized or hidden.
+// Register a lightweight URI entry point so the Widgets Board can open Splayer
+// even when its host does not expose authenticated Action.Execute controls.
+if (process.platform === "win32") {
+  try { app.setAsDefaultProtocolClient("splayer"); } catch (error) {
+    console.warn("[Protocol] Unable to register splayer:// handler:", error.message);
+  }
+}
+
+app.on("second-instance", (_event, commandLine = []) => {
+  const requestedUrl = commandLine.find((argument) => /^splayer:\/\//i.test(argument));
+  if (requestedUrl) console.log("[Protocol] Open request received from:", requestedUrl);
+  if (!mainWindow || mainWindow.isDestroyed()) createWindow();
   if (mainWindow && !mainWindow.isDestroyed()) {
     if (mainWindow.isMinimized()) mainWindow.restore();
-    if (!mainWindow.isVisible())  mainWindow.show();
+    if (!mainWindow.isVisible()) mainWindow.show();
     mainWindow.focus();
   }
 });
@@ -216,8 +226,8 @@ if (process.platform === "linux") app.setName("Splayer");
 // ── Tray & close-behavior state ───────────────────────────────────────────────
 let mainWindow   = null;
 let tray         = null;
-let widgetWindow = null;        // always-on-top mini player
-let _widgetLastState = null;    // cached so we can re-push on show
+let _widgetLastState = null;    // latest state persisted for the Windows Widgets provider
+let _widgetControlServer = null;
 let closeBehavior = "tray"; // "tray" | "close"
 let isQuitting   = false;
 let nowPlayingState = { title: "Nothing playing", artist: "", isPlaying: false };
@@ -813,12 +823,6 @@ function createWindow() {
     "worker-src blob: 'self'",
   ].join("; ");
   win.webContents.session.webRequest.onHeadersReceived((details, callback) => {
-    // Skip CSP for the widget window — it uses inline/same-dir scripts and has no
-    // external content, so the main-app policy would only break it needlessly.
-    if (details.url.includes("widget.html") || details.url.includes("widget.js")) {
-      callback({ responseHeaders: details.responseHeaders });
-      return;
-    }
     callback({
       responseHeaders: {
         ...details.responseHeaders,
@@ -877,117 +881,94 @@ function createWindow() {
   });
 }
 
-// ── Mini widget window ─────────────────────────────────────────────────────
-function _notifyWidgetVisibility(visible) {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send("mini-widget-visibility", { visible });
+// ── Windows Widgets provider bridge ─────────────────────────────────────────
+const WIDGET_STATE_PATH = path.join(USERDATA_DIR, "widgets", "state.json");
+
+function _persistWidgetState(state) {
+  if (process.platform !== "win32" || !state || typeof state !== "object") return;
+  _widgetLastState = {
+    title: typeof state.title === "string" ? state.title.slice(0, 512) : "Nothing playing",
+    artist: typeof state.artist === "string" ? state.artist.slice(0, 512) : "",
+    isPlaying: Boolean(state.isPlaying),
+    position: Number.isFinite(state.position) ? Math.max(0, state.position) : (_widgetLastState?.position || 0),
+    duration: Number.isFinite(state.duration) ? Math.max(0, state.duration) : (_widgetLastState?.duration || 0),
+    sentAt: Number.isFinite(state.sentAt) ? state.sentAt : Date.now(),
+    language: state.language === "cn" ? "cn" : (_widgetLastState?.language || "en"),
+    appExecutable: app.getPath("exe"),
+    updatedAt: Date.now(),
+  };
+  try {
+    fsSync.mkdirSync(path.dirname(WIDGET_STATE_PATH), { recursive: true });
+    const tempPath = WIDGET_STATE_PATH + ".tmp";
+    fsSync.writeFileSync(tempPath, JSON.stringify(_widgetLastState), "utf8");
+    fsSync.renameSync(tempPath, WIDGET_STATE_PATH);
+  } catch (error) {
+    console.warn("[Widgets] Unable to persist player state:", error.message);
   }
 }
 
-function createWidgetWindow() {
-  widgetWindow = new BrowserWindow({
-    width:          300,
-    height:         80,
-    alwaysOnTop:    true,
-    frame:          false,
-    transparent:    true,
-    resizable:      false,
-    skipTaskbar:    true,
-    title:          "Splayer Widget",
-    webPreferences: {
-      contextIsolation: true,
-      nodeIntegration:  false,
-      preload:          path.join(__dirname, "preload.cjs"),
-    },
-  });
-
-  // Default position: bottom-right of the primary display work area
-  const { workArea } = screen.getPrimaryDisplay();
-  widgetWindow.setPosition(
-    Math.round(workArea.x + workArea.width  - 320),
-    Math.round(workArea.y + workArea.height - 100),
-  );
-
-  widgetWindow.webContents.on("will-navigate", (event, url) => {
-    if (!url.startsWith("file://")) event.preventDefault();
-  });
-  widgetWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-
-  widgetWindow.loadFile(path.join(__dirname, "widget.html"));
-
-  // Relay position changes to widget renderer so it can persist to localStorage
-  widgetWindow.on("moved", () => {
-    if (!widgetWindow || widgetWindow.isDestroyed()) return;
-    const [x, y] = widgetWindow.getPosition();
-    widgetWindow.webContents.send("widget-moved", { x, y });
-  });
-
-  widgetWindow.on("closed", () => {
-    widgetWindow = null;
-    _notifyWidgetVisibility(false);
-  });
+function _handleWidgetAction(action) {
+  if (!["previous", "toggle", "next", "open"].includes(action)) return;
+  if (action === "open") {
+    if (!mainWindow || mainWindow.isDestroyed()) createWindow();
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      if (!mainWindow.isVisible()) mainWindow.show();
+      mainWindow.focus();
+    }
+    return;
+  }
+  const command = action === "previous" ? "prev" : action === "toggle" ? "play-pause" : "next";
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("tray-action", command);
 }
 
-// IPC: main app toggles the widget
-ipcMain.on("toggle-mini-widget", () => {
-  if (!widgetWindow || widgetWindow.isDestroyed()) {
-    createWidgetWindow();
-    _notifyWidgetVisibility(true);
-    // Push the last known state once the renderer is ready
-    widgetWindow.webContents.once("did-finish-load", () => {
-      if (_widgetLastState && widgetWindow && !widgetWindow.isDestroyed()) {
-        widgetWindow.webContents.send("widget-state", _widgetLastState);
+function _startWidgetControlPipe() {
+  if (process.platform !== "win32" || _widgetControlServer) return;
+  const pipePath = "\\\\.\\pipe\\SplayerWidgetControl";
+  _widgetControlServer = nodeNet.createServer((socket) => {
+    socket.setEncoding("utf8");
+    let buffer = "";
+    socket.on("data", (chunk) => {
+      buffer += chunk;
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
+      for (const line of lines) {
+        try {
+          const message = JSON.parse(line);
+          _handleWidgetAction(message.action);
+        } catch (error) {
+          console.warn("[Widgets] Ignoring malformed control message:", error.message);
+        }
       }
     });
-  } else if (widgetWindow.isVisible()) {
-    widgetWindow.hide();
-    _notifyWidgetVisibility(false);
-  } else {
-    widgetWindow.show();
-    if (_widgetLastState) widgetWindow.webContents.send("widget-state", _widgetLastState);
-    _notifyWidgetVisibility(true);
-  }
+  });
+  _widgetControlServer.on("error", (error) => {
+    console.warn("[Widgets] Control pipe unavailable:", error.message);
+    _widgetControlServer = null;
+  });
+  _widgetControlServer.listen(pipePath);
+}
+
+ipcMain.on("update-widget-state", (_event, state) => _persistWidgetState(state));
+ipcMain.on("update-widget-position", (_event, timeline) => {
+  if (!timeline || typeof timeline !== "object") return;
+  _persistWidgetState({
+    ...(_widgetLastState || {}),
+    position: Number.isFinite(timeline.position) ? Math.max(0, timeline.position) : 0,
+    duration: Number.isFinite(timeline.duration) ? Math.max(0, timeline.duration) : 0,
+    isPlaying: Boolean(timeline.isPlaying),
+  });
 });
 
-// IPC: main app sends current track state → forward to widget
-ipcMain.on("update-widget-state", (_event, state) => {
-  _widgetLastState = state;
-  if (widgetWindow && !widgetWindow.isDestroyed() && widgetWindow.isVisible()) {
-    widgetWindow.webContents.send("widget-state", state);
-  }
-});
-
-// IPC: widget sends control action → relay to main app as tray-action
-ipcMain.on("widget-action", (_event, action) => {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send("tray-action", action);
-  }
-});
-
-// IPC: widget close button → hide the window
-ipcMain.on("widget-hide", () => {
-  if (widgetWindow && !widgetWindow.isDestroyed()) widgetWindow.hide();
-  _notifyWidgetVisibility(false);
-});
-
-// IPC: widget restores its saved position from localStorage
-ipcMain.on("widget-init-position", (_event, { x, y }) => {
-  if (!widgetWindow || widgetWindow.isDestroyed()) return;
-  // Clamp to the union of all display bounds so the widget is never off-screen
-  const allBounds = screen.getAllDisplays().map(d => d.bounds);
-  const onScreen = allBounds.some(b =>
-    x >= b.x && x < b.x + b.width - 50 &&
-    y >= b.y && y < b.y + b.height - 30
-  );
-  if (onScreen) widgetWindow.setPosition(Math.round(x), Math.round(y));
-});
+// Windows Widgets uses compact Adaptive Cards. Scrolling lyrics and arbitrary
+// seeking remain in the full player rather than being simulated in a desktop window.
 
 // ── IPC: Windows WASAPI output ────────────────────────────────────────────────
 ipcMain.handle("wasapi:probe", async () => {
-  if (process.platform !== "win32") return { available: false, reason: "WASAPI 仅适用于 Windows 桌面版" };
+  if (process.platform !== "win32") return { available: false, reason: "WASAPI is only available in the Windows desktop app" };
   const executable = _getWasapiWorkerPath();
   if (!fsSync.existsSync(executable)) {
-    return { available: false, reason: "WASAPI 原生组件尚未构建；请使用本仓库的 Windows 安装包构建脚本" };
+    return { available: false, reason: "The WASAPI native component has not been built. Use this repository's Windows installer build script." };
   }
   return await new Promise((resolve) => {
     let stdout = "";
@@ -1004,7 +985,7 @@ ipcMain.handle("wasapi:probe", async () => {
     };
     const timer = setTimeout(() => {
       try { child.kill(); } catch {}
-      finish({ available: false, reason: "音频设备探测超时" });
+      finish({ available: false, reason: "Audio device detection timed out" });
     }, 10000);
     child.stdout.on("data", (chunk) => { stdout += chunk.toString("utf8"); });
     child.stderr.on("data", (chunk) => { stderr += chunk.toString("utf8"); });
@@ -1012,26 +993,26 @@ ipcMain.handle("wasapi:probe", async () => {
     child.on("close", () => {
       try {
         const line = stdout.trim().split(/\r?\n/).filter(Boolean).pop();
-        finish(line ? JSON.parse(line) : { available: false, reason: stderr.trim() || "WASAPI 探测没有返回结果" });
+        finish(line ? JSON.parse(line) : { available: false, reason: stderr.trim() || "The WASAPI probe returned no result" });
       } catch {
-        finish({ available: false, reason: stderr.trim() || "无法解析 WASAPI 探测结果" });
+        finish({ available: false, reason: stderr.trim() || "Could not parse the WASAPI probe result" });
       }
     });
   });
 });
 
 ipcMain.handle("wasapi:start", async (event, { filePath, trackId } = {}) => {
-  if (process.platform !== "win32") return { success: false, error: "WASAPI 仅适用于 Windows" };
+  if (process.platform !== "win32") return { success: false, error: "WASAPI is only available on Windows" };
   if (typeof filePath !== "string" || !path.isAbsolute(filePath) || path.extname(filePath).toLowerCase() !== ".wav") {
-    return { success: false, error: "WASAPI 只接受本地 WAV 文件路径" };
+    return { success: false, error: "WASAPI only accepts local WAV file paths" };
   }
   try {
-    if (!fsSync.statSync(filePath).isFile()) return { success: false, error: "音频文件不存在" };
-  } catch { return { success: false, error: "无法访问 WAV 文件" }; }
+    if (!fsSync.statSync(filePath).isFile()) return { success: false, error: "The audio file does not exist" };
+  } catch { return { success: false, error: "Could not access the WAV file" }; }
 
   _stopWasapiWorker();
   const executable = _getWasapiWorkerPath();
-  if (!fsSync.existsSync(executable)) return { success: false, error: "WASAPI 原生组件未安装" };
+  if (!fsSync.existsSync(executable)) return { success: false, error: "The WASAPI native component is not installed" };
 
   const child = require("child_process").spawn(executable, ["--play", filePath], {
     windowsHide: true, stdio: ["pipe", "pipe", "pipe"],
@@ -1061,7 +1042,7 @@ ipcMain.handle("wasapi:start", async (event, { filePath, trackId } = {}) => {
   child.stderr.on("data", (chunk) => console.warn("[WASAPI]", chunk.toString("utf8").trim()));
   child.on("error", (err) => {
     if (_wasapiProcess !== child) return;
-    _sendWasapiEvent({ type: "fallback", reason: "WASAPI 组件启动失败：" + err.message });
+    _sendWasapiEvent({ type: "fallback", reason: "WASAPI component failed to start: " + err.message });
     _wasapiProcess = null;
   });
   child.on("close", (code) => {
@@ -1069,7 +1050,7 @@ ipcMain.handle("wasapi:start", async (event, { filePath, trackId } = {}) => {
     if (_wasapiProcess !== child) return;
     _wasapiProcess = null;
     if (!_wasapiSawTerminalEvent && code !== 0) {
-      _sendWasapiEvent({ type: "fallback", reason: "WASAPI 工作进程异常退出，已回退共享播放（代码 " + code + "）" });
+      _sendWasapiEvent({ type: "fallback", reason: "WASAPI worker exited unexpectedly; playback fell back to shared mode (code " + code + ")" });
     }
   });
   return { success: true };
@@ -1166,6 +1147,131 @@ ipcMain.handle("yt-search", async (_event, query) => {
 // ── yt-dlp helpers ────────────────────────────────────────────────────────────
 
 const { spawn } = require("child_process");
+const _siftPending = new Map();
+let _siftService = null;
+let _siftNextRequestId = 1;
+let _siftStdoutBuffer = "";
+
+function _siftExecutablePath() {
+  return app.isPackaged
+    ? path.join(process.resourcesPath, "sift", "Sift.Service.exe")
+    : path.join(__dirname, "..", "resources", "sift", "Sift.Service.exe");
+}
+
+function _siftRejectPending(error) {
+  for (const [, pending] of _siftPending) {
+    clearTimeout(pending.timer);
+    pending.reject(error);
+  }
+  _siftPending.clear();
+}
+
+function _ensureSiftService() {
+  if (process.platform !== "win32") throw new Error("Sift capture is available in the Windows desktop app only.");
+  if (_siftService && !_siftService.killed) return _siftService;
+  const executable = _siftExecutablePath();
+  if (!fsSync.existsSync(executable)) {
+    throw new Error("Sift service is not installed. Build the Windows desktop package with the .NET 10 SDK.");
+  }
+  _siftStdoutBuffer = "";
+  const child = spawn(executable, [], { windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
+  _siftService = child;
+  child.stdout.setEncoding("utf8");
+  child.stdout.on("data", (chunk) => {
+    _siftStdoutBuffer += chunk;
+    let newline;
+    while ((newline = _siftStdoutBuffer.indexOf("\n")) >= 0) {
+      const line = _siftStdoutBuffer.slice(0, newline).trim();
+      _siftStdoutBuffer = _siftStdoutBuffer.slice(newline + 1);
+      if (!line) continue;
+      try {
+        const message = JSON.parse(line);
+        const pending = _siftPending.get(message.id);
+        if (!pending) continue;
+        clearTimeout(pending.timer);
+        _siftPending.delete(message.id);
+        if (message.ok) pending.resolve(message.data);
+        else {
+          const detail = message.recoveryPath ? message.error + " (Recovery PCM: " + message.recoveryPath + ")" : message.error;
+          pending.reject(new Error(detail || "Sift service failed."));
+        }
+      } catch (error) {
+        console.warn("[Sift] ignored invalid service response:", error.message);
+      }
+    }
+  });
+  child.stderr.setEncoding("utf8");
+  child.stderr.on("data", (chunk) => console.warn("[Sift]", chunk.toString().trim()));
+  child.on("error", (error) => {
+    if (_siftService === child) _siftService = null;
+    _siftRejectPending(error);
+  });
+  child.on("close", (code) => {
+    if (_siftService === child) _siftService = null;
+    _siftRejectPending(new Error("Sift service exited (code " + code + "). Recovery PCM sidecars are preserved."));
+  });
+  return child;
+}
+
+function _siftRequest(command, args = {}, timeoutMs = 30000) {
+  const child = _ensureSiftService();
+  const id = _siftNextRequestId++;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      _siftPending.delete(id);
+      reject(new Error("Sift request timed out: " + command));
+    }, timeoutMs);
+    _siftPending.set(id, { resolve, reject, timer });
+    try {
+      child.stdin.write(JSON.stringify({ id, command, ...args }) + "\n", "utf8");
+    } catch (error) {
+      clearTimeout(timer);
+      _siftPending.delete(id);
+      reject(error);
+    }
+  });
+}
+
+ipcMain.handle("sift:list", () => _siftRequest("list", {}, 60000));
+ipcMain.handle("sift:start", (_event, args = {}) => {
+  const captureMode = args.captureMode === "system" ? "system" : "process";
+  if (captureMode === "process" && (!Number.isInteger(args.pid) || args.pid <= 0)) {
+    throw new Error("Select a valid application process.");
+  }
+  if (captureMode === "system" && args.deviceId != null && typeof args.deviceId !== "string") {
+    throw new Error("Invalid system output device.");
+  }
+  if (typeof args.folder !== "string" || !path.isAbsolute(args.folder)) throw new Error("Choose an absolute output folder.");
+  if (!["FLAC", "WAV", "MP3", "OGG"].includes(String(args.format || "FLAC").toUpperCase())) throw new Error("Unsupported Sift output format.");
+  return _siftRequest("start", { ...args, captureMode, format: String(args.format || "FLAC").toUpperCase() });
+});
+ipcMain.handle("sift:status", () => _siftRequest("status"));
+ipcMain.handle("sift:choose-recovery-file", async (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  const result = await dialog.showOpenDialog(win, {
+    properties: ["openFile"],
+    filters: [{ name: "Sift recovery PCM", extensions: ["sift-pcm"] }],
+  });
+  return result.canceled ? null : result.filePaths[0] || null;
+});
+ipcMain.handle("sift:stop", () => _siftRequest("stop", {}, 10 * 60 * 1000));
+ipcMain.handle("sift:recover", (_event, args = {}) => {
+  if (typeof args.rawPath !== "string" || !path.isAbsolute(args.rawPath) || !args.rawPath.toLowerCase().endsWith(".sift-pcm")) {
+    throw new Error("Select a valid .sift-pcm recovery file.");
+  }
+  return _siftRequest("recover", args, 10 * 60 * 1000);
+});
+ipcMain.handle("sift:open-file", async (_event, filePath) => {
+  if (typeof filePath !== "string" || !path.isAbsolute(filePath)) throw new Error("Invalid audio file path.");
+  const error = await shell.openPath(filePath);
+  return { success: !error, error: error || undefined };
+});
+ipcMain.handle("sift:show-in-folder", (_event, filePath) => {
+  if (typeof filePath !== "string" || !path.isAbsolute(filePath)) throw new Error("Invalid path.");
+  shell.showItemInFolder(filePath);
+  return { success: true };
+});
+
 
 function getYtDlpCookieBrowsers() {
   if (process.platform === "win32") return ["chrome", "edge"];
@@ -2665,6 +2771,11 @@ ipcMain.on("update-tray-state", (_event, state) => {
     trayVolume = Math.round(Math.max(0, Math.min(100, state.volume)));
   }
   updateTray();
+  _persistWidgetState({
+    title: nowPlayingState.title,
+    artist: nowPlayingState.artist,
+    isPlaying: nowPlayingState.isPlaying,
+  });
 });
 
 // ── Library auto-scan ─────────────────────────────────────────────────────────
@@ -2968,255 +3079,6 @@ ipcMain.on("set-os-media-enabled", (_event, enabled) => {
   console.log("[OsMedia] enabled:", _osMediaEnabled);
 });
 
-// ── Discord Rich Presence ─────────────────────────────────────────────────────
-// Replace SPLAYER_DISCORD_CLIENT_ID with your application's ID from
-// https://discord.com/developers/applications once you have created it.
-// Upload art assets under "Rich Presence → Art Assets":
-//   • "splayer_logo"  – the Splayer icon (large image)
-//   • "playing"       – a small play icon  (small image, optional)
-//   • "paused"        – a small pause icon (small image, optional)
-const DISCORD_CLIENT_ID = "1505306091443978270";
-
-let _drpcClient      = null;
-let _drpcReady       = false;
-let _drpcEnabled     = true;   // toggled via IPC from settings
-let _drpcLastState   = null;   // cached so reconnect can re-apply presence
-let _drpcRetryTimer  = null;
-let _drpcConnecting  = false;  // guard against concurrent connect attempts
-
-function _drpcScheduleReconnect() {
-  if (_drpcRetryTimer) return;
-  _drpcRetryTimer = setTimeout(() => { _drpcRetryTimer = null; if (_drpcEnabled) _drpcConnect(); }, 30_000);
-}
-
-function _drpcSetActivity(state) {
-  if (!_drpcReady || !_drpcClient || !_drpcEnabled) return;
-  const { title, artist, isPlaying, duration, position } = state || {};
-
-  if (!title) {
-    _drpcClient.clearActivity().catch(() => {});
-    return;
-  }
-
-  const activity = {
-    details:        title.slice(0, 128),
-    state:          (artist || "Splayer").slice(0, 128),
-    largeImageKey:  "splayer_logo",
-    largeImageText: "Splayer",
-    smallImageKey:  isPlaying ? "playing" : "paused",
-    smallImageText: isPlaying ? "Playing" : "Paused",
-    instance:       false,
-  };
-
-  if (isPlaying && duration > 0) {
-    const nowSec = Math.floor(Date.now() / 1000);
-    activity.startTimestamp = nowSec - Math.floor(position || 0);
-    activity.endTimestamp   = activity.startTimestamp + Math.floor(duration);
-  }
-
-  const activeClient = _drpcClient;
-  activeClient.setActivity(activity).catch((e) => {
-    console.log("[Discord RPC] setActivity failed:", e.message);
-    if (_drpcClient === activeClient) {
-      _drpcReady = false;
-      _drpcClient = null;
-      try { activeClient.destroy(); } catch {}
-      _drpcScheduleReconnect();
-    }
-  });
-}
-
-function _drpcConnect() {
-  if (!DISCORD_CLIENT_ID || DISCORD_CLIENT_ID === "SPLAYER_DISCORD_CLIENT_ID") return;
-  if (_drpcConnecting) return;   // prevent concurrent connection attempts
-  if (_drpcRetryTimer) { clearTimeout(_drpcRetryTimer); _drpcRetryTimer = null; }
-  let DiscordRPC;
-  try { DiscordRPC = require("discord-rpc"); }
-  catch (e) { console.log("[Discord RPC] package unavailable:", e.message); return; }
-
-  if (_drpcClient) { try { _drpcClient.destroy(); } catch {} _drpcClient = null; _drpcReady = false; }
-
-  const client = new DiscordRPC.Client({ transport: "ipc" });
-  _drpcConnecting = true;
-
-  // On Linux the Discord socket lives in $XDG_RUNTIME_DIR, not /tmp/.
-  // Set it explicitly so discord-rpc finds the correct path.
-  if (process.platform === "linux" && !process.env.XDG_RUNTIME_DIR) {
-    process.env.XDG_RUNTIME_DIR = `/run/user/${process.getuid()}`;
-  }
-
-  client.login({ clientId: DISCORD_CLIENT_ID })
-    .then(() => {
-      _drpcConnecting = false;
-      console.log("[Discord RPC] connected");
-      _drpcClient = client;
-      _drpcReady  = true;
-      client.on("disconnected", () => {
-        console.log("[Discord RPC] disconnected");
-        if (_drpcClient === client) {
-          _drpcReady = false;
-          _drpcClient = null;
-          _drpcScheduleReconnect();
-        }
-      });
-      if (_drpcEnabled && _drpcLastState) _drpcSetActivity(_drpcLastState);
-    })
-    .catch((err) => {
-      _drpcConnecting = false;
-      console.log("[Discord RPC] connect failed:", err.message);
-      try { client.destroy(); } catch {}
-      _drpcScheduleReconnect();
-    });
-}
-
-// Renderer sends this on every meaningful playback state change
-ipcMain.on("discord-rpc-update", (_event, state) => {
-  _drpcLastState = state;
-  _drpcSetActivity(state);
-});
-
-// Renderer sends this when the settings toggle changes
-ipcMain.on("discord-rpc-set-enabled", (_event, enabled) => {
-  _drpcEnabled = Boolean(enabled);
-  console.log("[Discord RPC] enabled:", _drpcEnabled);
-  if (_drpcEnabled) {
-    if (!_drpcReady) _drpcConnect();
-    else if (_drpcLastState) _drpcSetActivity(_drpcLastState);
-  } else {
-    if (_drpcReady && _drpcClient) _drpcClient.clearActivity().catch(() => {});
-    if (_drpcRetryTimer) { clearTimeout(_drpcRetryTimer); _drpcRetryTimer = null; }
-  }
-});
-
-// ── IPC: Splayer Editor — encode audio with ffmpeg ────────────────────────────
-ipcMain.handle("editor:export", async (event, { wavBytes, format, quality, fileName, fadeIn, fadeOut }) => {
-  // ── Log raw received args immediately ──────────────────────────────────────
-  console.log("EXPORT ARGS:", { fadeIn, fadeOut, format, fileName, quality,
-    wavBytesType: wavBytes?.constructor?.name,
-    wavBytesLen:  wavBytes?.length ?? wavBytes?.byteLength ?? "?" });
-
-  const validFormats = new Set(["mp3", "wav", "flac", "ogg"]);
-  const validQualities = new Set(["128", "192", "320"]);
-
-  if (!validFormats.has(format)) return { error: "Invalid format" };
-  if (format === "mp3" && !validQualities.has(quality)) return { error: "Invalid quality" };
-  if (!wavBytes) return { error: "No audio data" };
-
-  const safeName = (typeof fileName === "string" ? fileName : "export")
-    .replace(/[^a-zA-Z0-9_\- ]/g, "")
-    .trim() || "export";
-  const exportsDir = path.join(os.homedir(), "Music", "Splayer", "Exports");
-  await fs.mkdir(exportsDir, { recursive: true });
-  const outputPath = path.join(exportsDir, `${safeName}.${format}`);
-
-  const tmpWav = path.join(os.tmpdir(), `splayer_edit_${Date.now()}.wav`);
-
-  try {
-    const buf = Buffer.from(wavBytes instanceof Uint8Array ? wavBytes : new Uint8Array(Object.values(wavBytes)));
-    if (buf.length > _MAX_WRITE_BYTES) return { error: "Audio too large to export" };
-    await fs.writeFile(tmpWav, buf);
-
-    // Compute audio duration from WAV header bytes for fade-out start time.
-    // WAV fmt chunk: offset 22 = channels (uint16), 24 = sample rate (uint32),
-    // data chunk: offset 40 = data size in bytes (uint32). 16-bit PCM assumed.
-    let audioDurSecs = 0;
-    if (buf.length >= 44) {
-      const sr = buf.readUInt32LE(24);
-      const nc = buf.readUInt16LE(22);
-      const dataSize = buf.readUInt32LE(40);
-      if (sr > 0 && nc > 0) audioDurSecs = dataSize / (sr * nc * 2);
-    }
-    console.log("WAV DURATION:", audioDurSecs.toFixed(3) + "s",
-      `(buf=${buf.length} bytes, sr=${buf.readUInt32LE(24)} nc=${buf.readUInt16LE(22)})`);
-
-    // Build afade filter chain
-    const fi = typeof fadeIn  === "number" && isFinite(fadeIn)  ? Math.max(0, fadeIn)  : 0;
-    const fo = typeof fadeOut === "number" && isFinite(fadeOut) ? Math.max(0, fadeOut) : 0;
-
-    const filters = [];
-    if (fi > 0) {
-      filters.push(`afade=t=in:st=0:d=${fi.toFixed(3)}`);
-    }
-    if (fo > 0) {
-      // Clamp start time to 0 so it's valid even when fo >= audioDurSecs
-      const foStart = Math.max(0, audioDurSecs - fo);
-      filters.push(`afade=t=out:st=${foStart.toFixed(3)}:d=${fo.toFixed(3)}`);
-    }
-
-    // Build the complete args array BEFORE logging so the logged command is exact
-    const ffArgs = ["-y", "-i", tmpWav];
-    if (filters.length) ffArgs.push("-af", filters.join(","));
-    if (format === "mp3") {
-      ffArgs.push("-codec:a", "libmp3lame", "-b:a", `${quality}k`);
-    } else if (format === "flac") {
-      ffArgs.push("-codec:a", "flac");
-    } else if (format === "ogg") {
-      ffArgs.push("-codec:a", "libvorbis");
-    }
-    ffArgs.push(outputPath);
-
-    // Log AFTER outputPath is appended so the command is complete
-    console.log("FFMPEG CMD:", [getFfmpegPath(), ...ffArgs].join(" "));
-
-    await new Promise((resolve, reject) => {
-      const proc = spawn(getFfmpegPath(), ffArgs);
-      let stderr = "";
-      let totalSecs = 0;
-
-      proc.stderr.on("data", (d) => {
-        const text = d.toString();
-        stderr += text;
-
-        if (!totalSecs) {
-          const m = text.match(/Duration:\s*(\d+):(\d+):(\d+\.?\d*)/);
-          if (m) totalSecs = parseInt(m[1]) * 3600 + parseInt(m[2]) * 60 + parseFloat(m[3]);
-        }
-
-        const tm = text.match(/time=\s*(\d+):(\d+):(\d+\.?\d*)/);
-        if (tm && totalSecs > 0) {
-          const cur = parseInt(tm[1]) * 3600 + parseInt(tm[2]) * 60 + parseFloat(tm[3]);
-          const pct = Math.min(99, Math.round((cur / totalSecs) * 100));
-          try { event.sender.send("editor:export-progress", { percent: pct }); } catch {}
-        }
-      });
-      proc.stdout.on("data", () => {});
-      proc.on("error", (e) => reject(new Error(`ffmpeg error: ${e.message}`)));
-      proc.on("close", (code) => {
-        console.log("FFMPEG EXIT CODE:", code);
-        if (code !== 0) {
-          console.error("FFMPEG STDERR:\n" + stderr.slice(-500));
-          reject(new Error("ffmpeg failed: " + stderr.slice(-300)));
-        } else {
-          // Log any warnings even on success
-          const warnings = stderr.split("\n").filter(l => /error|warning/i.test(l) && !/encoder|muxing|stream/i.test(l));
-          if (warnings.length) console.log("FFMPEG WARNINGS:", warnings.join("\n"));
-          resolve();
-        }
-      });
-    });
-
-    try { event.sender.send("editor:export-progress", { percent: 100 }); } catch {}
-    return { success: true, outputPath };
-  } catch (e) {
-    return { error: e.message };
-  } finally {
-    try { await fs.unlink(tmpWav); } catch {}
-  }
-});
-
-// ── IPC: Splayer Editor — add exported file to library ────────────────────────
-ipcMain.handle("editor:add-to-library", async (_event, { filePath }) => {
-  if (!_isStr(filePath, _MAX_PATH_LEN) || !_isAllowedPath(filePath)) return { error: "Invalid path" };
-  try {
-    await fs.access(filePath);
-    const stat = await fs.stat(filePath);
-    const name = path.basename(filePath);
-    return { success: true, file: { path: filePath, name, size: stat.size } };
-  } catch (e) {
-    return { error: e.message };
-  }
-});
-
 // ── IPC: YouTube login (BrowserWindow → Netscape cookies file) ────────────────
 ipcMain.handle("youtube:has-cookies", () => ({
   exists: fsSync.existsSync(YT_COOKIES_PATH),
@@ -3313,6 +3175,7 @@ app.whenReady().then(() => {
   ensureAppDirs();
   createWindow();
   createTray();
+  _startWidgetControlPipe();
 
   // Keep yt-dlp current — runs async, does not block startup
   _ytDlpSelfUpdate();
@@ -3328,21 +3191,25 @@ app.whenReady().then(() => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 
-  // Fallback connect in case the renderer hasn't sent discordRpcSetEnabled yet.
-  // Skip if already connected or connecting (renderer beat us to it).
-  setTimeout(() => { if (_drpcEnabled && !_drpcReady && !_drpcConnecting) _drpcConnect(); }, 5000);
 });
 
 app.on("before-quit", () => {
   _stopWasapiWorker();
-  if (_drpcClient && _drpcReady) _drpcClient.clearActivity().catch(() => {});
+  if (_siftService && !_siftService.killed) {
+    try { _siftService.stdin.write(JSON.stringify({ id: 0, command: "shutdown" }) + "\n"); } catch {}
+    const shutdownTimer = setTimeout(() => {
+      if (_siftService && !_siftService.killed) _siftService.kill();
+    }, 1500);
+    shutdownTimer.unref?.();
+  }
 });
 
 app.on("will-quit", () => {
   globalShortcut.unregisterAll();
-  if (_drpcRetryTimer) clearTimeout(_drpcRetryTimer);
-  if (_drpcClient) { try { _drpcClient.destroy(); } catch {} }
-  if (widgetWindow && !widgetWindow.isDestroyed()) { try { widgetWindow.destroy(); } catch {} }
+  if (_widgetControlServer) {
+    try { _widgetControlServer.close(); } catch {}
+    _widgetControlServer = null;
+  }
 });
 
 app.on("window-all-closed", () => {

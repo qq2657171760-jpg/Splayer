@@ -57,10 +57,7 @@ declare global {
         filters?: Array<{ name: string; extensions: string[] }>;
       }) => Promise<string | null>;
 
-      /** Toggle the always-on-top mini player widget window. */
-      toggleMiniWidget: () => void;
-
-      /** Push current playback state to the mini widget. */
+      /** Push current playback state to the Windows Widgets provider. */
       updateWidgetState: (state: {
         title: string;
         artist: string;
@@ -69,10 +66,16 @@ declare global {
         duration: number;
         position: number;
         sentAt: number;
+        language?: "cn" | "en";
       }) => void;
 
-      /** Subscribe to widget visibility changes. Returns unsubscribe fn. */
-      onMiniWidgetVisibility: (cb: (data: { visible: boolean }) => void) => () => void;
+      /** Update the system widget playback timeline. */
+      updateWidgetPosition?: (timeline: {
+        position: number;
+        duration: number;
+        isPlaying: boolean;
+        sentAt: number;
+      }) => void;
 
       /** Writes bytes to an absolute file path. */
       writeFile: (
@@ -143,15 +146,6 @@ declare global {
       /** Push playback state to the main process so the tray stays in sync. */
       updateTrayState: (state: { title: string; artist: string; isPlaying: boolean; volume: number }) => void;
 
-      /** Push current playback state to Discord Rich Presence. */
-      discordRpcUpdate: (state: {
-        title: string; artist: string; isPlaying: boolean;
-        duration: number; position: number;
-      }) => void;
-
-      /** Enable or disable Discord Rich Presence (called from settings). */
-      discordRpcSetEnabled: (enabled: boolean) => void;
-
       /** Push current track + playback state to OS media integrations (MPRIS / SMTC). */
       updateOsMedia: (state: {
         title: string; artist: string; album: string;
@@ -161,6 +155,26 @@ declare global {
 
       /** Enable or disable OS media integration (MPRIS on Linux, SMTC on Windows). */
       setOsMediaEnabled: (enabled: boolean) => void;
+
+      /** Sift process-loopback and system-output loopback capture service. */
+      siftList?: () => Promise<{
+        apps: Array<{ pid: number; name: string; context: string; iconDataUrl?: string | null; activity: string }>;
+        outputDevices: Array<{ id: string; name: string; isDefault: boolean }>;
+      }>;
+      siftStart?: (args: {
+        captureMode: "process" | "system"; pid?: number; deviceId?: string;
+        folder: string; format: "FLAC" | "WAV" | "MP3" | "OGG"; bitrateKbps: number;
+        options: { skipSilence: boolean; trimEdges: boolean; removeBriefEdges: boolean; separateFiles: boolean;
+          thresholdDb: number; silenceMs: number; preRollMs: number; postRollMs: number; minimumMs: number };
+      }) => Promise<{ recording: boolean }>;
+      siftStatus?: () => Promise<{ recording: boolean; seconds: number; capturedSeconds: number; savedSeconds: number;
+        levelDb: number; active: boolean; sourceExited: boolean; error?: string | null; recoveryPath?: string | null }>;
+      siftStop?: () => Promise<{ recording: false; sourceExited?: boolean; results: Array<{ path: string; frames: number; seconds: number; bytes: number }> }>;
+      siftRecover?: (args: { rawPath: string; format: "FLAC" | "WAV" | "MP3" | "OGG"; bitrateKbps: number; outputPath?: string }) =>
+        Promise<{ path: string; seconds: number; bytes: number; recoverySourcePreserved: boolean }>;
+      siftChooseRecoveryFile?: () => Promise<string | null>;
+      siftOpenFile?: (filePath: string) => Promise<{ success: boolean; error?: string }>;
+      siftShowInFolder?: (filePath: string) => Promise<{ success: boolean }>;
 
       /** Enumerate Windows output devices and exact exclusive-mode PCM formats. */
       wasapiProbe?: () => Promise<{
@@ -266,25 +280,6 @@ declare global {
       onYtProgressMerge: (
         cb: (data: { percent: number }) => void,
       ) => () => void;
-
-      /** Export an edited AudioBuffer (supplied as WAV bytes) via ffmpeg. */
-      editorExport: (params: {
-        wavBytes: Uint8Array;
-        format: "mp3" | "wav" | "flac" | "ogg";
-        quality: "128" | "192" | "320";
-        fileName: string;
-        fadeIn?: number;
-        fadeOut?: number;
-      }) => Promise<{ success: true; outputPath: string } | { error: string }>;
-
-      /** Subscribe to editor export progress events (percent 0–100). Returns unsubscribe fn. */
-      onEditorExportProgress: (cb: (data: { percent: number }) => void) => () => void;
-
-      /** Add an exported file path to the Splayer library. */
-      editorAddToLibrary: (params: { filePath: string }) => Promise<{
-        success: true;
-        file: { path: string; name: string; size: number };
-      } | { error: string }>;
 
       /** Check whether a YouTube cookies file is saved on disk. */
       youtubeHasCookies: () => Promise<{ exists: boolean }>;

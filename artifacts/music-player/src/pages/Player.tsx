@@ -24,9 +24,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "@/lib/theme-context";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { DownloadQueueButton } from "@/components/DownloadQueuePanel";
-import { EditorPage } from "@/components/EditorPage";
+import { SiftWorkspace } from "@/components/SiftWorkspace";
 import { MiniPlayer } from "@/components/MiniPlayer";
-import type { Track } from "@/lib/types";
 
 
 function useWindowHeight() {
@@ -43,7 +42,7 @@ function useWindowHeight() {
   }, []);
   // The -18 corrects KDE Linux frameless-window sizing only — not needed on Windows/macOS/Android.
   const isLinux = currentPlatform === "electron" && platformAPI?.platform === "linux";
-  return (currentPlatform === "android" || !isLinux) ? height : height - 18;
+  return (false || !isLinux) ? height : height - 18;
 }
 
 export default function Player() {
@@ -73,16 +72,21 @@ export default function Player() {
     cycleRepeat,
     miniMode,
     setMiniMode,
-    fsVizOpen,
   } = usePlayer();
 
-  const [editorTrack,    setEditorTrack]    = useState<Track | null>(null);
+  const [siftOpen, setSiftOpen] = useState(false);
+  useEffect(() => {
+    const openSift = () => setSiftOpen(true);
+    window.addEventListener("splayer-open-sift", openSift);
+    return () => window.removeEventListener("splayer-open-sift", openSift);
+  }, []);
+
   const [shortcutsOpen,   setShortcutsOpen]   = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [settingsOpen,   setSettingsOpen]   = useState(false);
   const [ytOpen,        setYtOpen]        = useState(false);
   const [spotifyOpen,   setSpotifyOpen]   = useState(false);
-  const [spotifyBgInfo, setSpotifyBgInfo] = useState<{ done: number; total: number } | null>(null);
+  const [, setSpotifyBgInfo] = useState<{ done: number; total: number } | null>(null);
   const [dragOver,      setDragOver]      = useState(false);
 
   // Sidebar show/hide — persisted across sessions
@@ -172,12 +176,10 @@ export default function Player() {
 
   const hasTracks = tracks.length > 0;
 
-  // In mini-mode the sidebar must stay open so the "Full Player" nav button is
-  // always accessible. Collapsing is only allowed in full-player (NowPlaying) mode.
-  const effectiveSidebarOpen = sidebarOpen || miniMode;
+  // Keep the compact dashboard wide; Windows playback controls live in the native desktop widget.
+  const effectiveSidebarOpen = sidebarOpen && !miniMode;
 
-  const isWin32 = typeof window !== 'undefined' && platformAPI?.platform === "win32";
-  const isAndroid = currentPlatform === "android";
+  const isAndroid = false;
   // TitleBar now renders on all non-Android Electron platforms (frame:false everywhere).
   const hasCustomTitleBar = !isAndroid && !!platformAPI;
 
@@ -192,8 +194,8 @@ export default function Player() {
       height: winHeight + "px",
       paddingTop: isAndroid ? "env(safe-area-inset-top, 0px)" : undefined,
     }}>
-      {/* Spacer for Electron TitleBar — Android only (desktop rows sit flush at top) */}
-      {false && !isAndroid && <div className="h-9 w-full shrink-0" />}
+      {/* Reserve the custom titlebar height after removing the duplicate desktop header row. */}
+      {hasCustomTitleBar && <div className="h-9 w-full shrink-0" />}
       {wallpaper && (
         <div data-debug="wallpaper" className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
           <img
@@ -269,47 +271,7 @@ export default function Player() {
             </Button>
           </div>
         </header>
-      ) : (
-        /* Desktop: two independent rows */
-        <>
-          {/* Row 1 — title strip */}
-          <div className="relative z-[1] flex items-center px-5 pt-3 pb-0">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-md flex items-center justify-center bg-primary/15 text-primary">
-                <Music className="w-4 h-4" strokeWidth={2} />
-              </div>
-              <div className="leading-tight">
-                <div className="text-sm font-serif tracking-tight">Splayer</div>
-                <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
-                  Local listening room
-                </div>
-              </div>
-            </div>
-
-            {/* Spotify background-download badge — click to reopen the dialog */}
-            {spotifyBgInfo && !spotifyOpen && (
-              <button
-                onClick={() => setSpotifyOpen(true)}
-                title="Spotify download in progress — click to view"
-                className={cn(
-                  "ml-4 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium",
-                  "border transition-colors hover:brightness-110",
-                )}
-                style={{ background: "rgba(29,185,84,0.15)", borderColor: "rgba(29,185,84,0.35)", color: "#1DB954" }}
-              >
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                  <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.516 17.32a.75.75 0 0 1-1.032.25c-2.823-1.725-6.38-2.115-10.567-1.158a.75.75 0 0 1-.334-1.463c4.58-1.047 8.508-.597 11.682 1.34a.75.75 0 0 1 .251 1.031zm1.473-3.276a.937.937 0 0 1-1.288.308C14.96 12.525 11.1 12 7.2 13.062a.938.938 0 0 1-.468-1.815C11.17 10.07 15.48 10.655 18.68 12.756a.938.938 0 0 1 .309 1.288zm.126-3.408c-3.35-1.99-8.875-2.172-12.073-1.201a1.124 1.124 0 0 1-.65-2.15c3.671-1.113 9.77-.898 13.626 1.39a1.125 1.125 0 1 1-1.127 1.95l.224-.989z" />
-                </svg>
-                <ChevronRight className="w-2.5 h-2.5 -ml-0.5 opacity-60" />
-                {spotifyBgInfo.done} / {spotifyBgInfo.total}
-                <span className="opacity-70">downloading…</span>
-              </button>
-            )}
-          </div>
-
-        </>
-      )}
-
+      ) : null}
       {/* ── Main content ───────────────────────────────────────────────── */}
       <div className="relative z-[1] flex-1 flex overflow-hidden">
         {isAndroid ? (
@@ -322,20 +284,13 @@ export default function Player() {
             <ErrorBoundary>
               <Playlist
                 hasTracks={hasTracks}
-                onAddFiles={() => fileRef.current?.click()}
-                onAddFolder={() => folderRef.current?.click()}
-                onOpenYt={() => setYtOpen(true)}
-                onOpenAppearance={() => setAppearanceOpen(true)}
-                onOpenSettings={() => setSettingsOpen(true)}
-                onOpenShortcuts={() => setShortcutsOpen(true)}
 
-                miniMode={miniMode}
-                onToggleMini={() => setMiniMode(!miniMode)}
-                onOpenEditor={(track) => setEditorTrack(track)}
               />
             </ErrorBoundary>
           ) : (
-            <EmptyState />
+            <div className="relative flex-1 min-h-0">
+              <EmptyState />
+            </div>
           )
         ) : (
           /* Desktop: primary area + collapsible sidebar */
@@ -365,9 +320,7 @@ export default function Player() {
                 <EmptyState />
               )}
 
-              {/* Toggle chevron — only in full-player mode.
-                  In mini-mode effectiveSidebarOpen forces the sidebar open so
-                  the "Full Player" navigation button stays accessible. */}
+              {/* Sidebar toggle is available in full-player mode only. */}
               {!miniMode && hasTracks && (
                 <button
                   onClick={toggleSidebar}
@@ -408,16 +361,6 @@ export default function Player() {
                 <ErrorBoundary>
                   <Playlist
                     hasTracks={hasTracks}
-                    onAddFiles={() => fileRef.current?.click()}
-                    onAddFolder={() => folderRef.current?.click()}
-                    onOpenYt={() => setYtOpen(true)}
-                    onOpenSpotify={() => setSpotifyOpen(true)}
-                    onOpenAppearance={() => setAppearanceOpen(true)}
-                    onOpenSettings={() => setSettingsOpen(true)}
-                    onOpenShortcuts={() => setShortcutsOpen(true)}
-                    miniMode={miniMode}
-                    onToggleMini={() => setMiniMode(!miniMode)}
-                    onOpenEditor={(track) => setEditorTrack(track)}
                   />
                 </ErrorBoundary>
               </div>
@@ -426,8 +369,7 @@ export default function Player() {
         )}
       </div>
 
-      {/* Hide when fullscreen visualizer is open, or when MiniPlayer replaces it on Android */}
-      {!fsVizOpen && !(isAndroid && miniMode && hasTracks) && <PlayerControls />}
+                    <HomeDashboard />
 
       {/* ── Android MiniPlayer bar — shown in mini (library) mode ──────── */}
       <AnimatePresence>
@@ -436,6 +378,8 @@ export default function Player() {
         )}
       </AnimatePresence>
 
+      {/* Android mini mode uses the compact playback bar. */}
+      {!(isAndroid && miniMode && hasTracks) && <PlayerControls />}
       {/* ── Drag overlay ──────────────────────────────────────────────── */}
       <AnimatePresence>
         {dragOver && (
@@ -470,13 +414,7 @@ export default function Player() {
       />
       <input ref={folderRef} type="file" multiple className="hidden" onChange={onChange} />
 
-      {/* Editor page — rendered as a full-screen overlay */}
-      {editorTrack && (
-        <EditorPage
-          track={editorTrack}
-          onClose={() => setEditorTrack(null)}
-        />
-      )}
+      {siftOpen && <SiftWorkspace onClose={() => setSiftOpen(false)} />}
     </div>
   );
 }
