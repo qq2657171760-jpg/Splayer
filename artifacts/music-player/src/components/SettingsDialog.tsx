@@ -1,15 +1,8 @@
 import { useState, useRef, useEffect } from "react";
-import { Browser } from "@capacitor/browser";
 import { platformAPI, currentPlatform } from "@/lib/platform-api";
 
-const isAndroid = currentPlatform === "android";
-
 async function openUrl(url: string) {
-  if (isAndroid) {
-    await Browser.open({ url });
-  } else {
-    (platformAPI as any)?.openExternal?.(url);
-  }
+  (platformAPI as any)?.openExternal?.(url);
 }
 import { Archive, Download, FolderOpen, Gamepad2, Monitor, Settings, Upload, PlayCircle } from "lucide-react";
 import { usePlayer } from "@/lib/player-context";
