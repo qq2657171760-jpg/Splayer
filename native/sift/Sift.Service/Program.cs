@@ -54,14 +54,22 @@ internal static class Program
         switch (command)
         {
             case "list":
-                return new { apps = await Task.Run(Applications.List) };
+                return new
+                {
+                    apps = await Task.Run(Applications.List),
+                    outputDevices = await Task.Run(Applications.ListOutputDevices)
+                };
 
             case "start":
             {
                 if (_session is not null)
                     throw new InvalidOperationException("A Sift capture session is already active.");
 
-                var pid = RequiredInt(root, "pid");
+                var captureMode = OptionalString(root, "captureMode", "process");
+                if (captureMode is not ("process" or "system"))
+                    throw new ArgumentException("Invalid Sift capture mode.");
+                int? pid = captureMode == "process" ? RequiredInt(root, "pid") : null;
+                var deviceId = OptionalString(root, "deviceId", "");
                 var folder = Path.GetFullPath(RequiredString(root, "folder"));
                 Directory.CreateDirectory(folder);
 
@@ -70,7 +78,7 @@ internal static class Program
                 var options = ReadOptions(root);
                 options.Validate();
 
-                _session = await Session.Start(pid, options, folder, format, bitrate);
+                _session = await Session.Start(pid, deviceId, options, folder, format, bitrate);
                 return Status();
             }
 
