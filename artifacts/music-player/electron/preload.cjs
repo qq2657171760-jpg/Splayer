@@ -127,6 +127,16 @@ contextBridge.exposeInMainWorld("electronAPI", {
   /** Read a file from disk by absolute path. Returns bytes + name + size. */
   readFile: (filePath) => ipcRenderer.invoke("read-file", filePath),
 
+  /** Sift Windows desktop process/system loopback capture bridge. */
+  siftList: () => ipcRenderer.invoke("sift:list"),
+  siftStart: (args) => ipcRenderer.invoke("sift:start", args),
+  siftStatus: () => ipcRenderer.invoke("sift:status"),
+  siftStop: () => ipcRenderer.invoke("sift:stop"),
+  siftRecover: (args) => ipcRenderer.invoke("sift:recover", args),
+  siftChooseRecoveryFile: () => ipcRenderer.invoke("sift:choose-recovery-file"),
+  siftOpenFile: (filePath) => ipcRenderer.invoke("sift:open-file", filePath),
+  siftShowInFolder: (filePath) => ipcRenderer.invoke("sift:show-in-folder", filePath),
+
   /** Persist current playback metadata for the Windows Widgets provider. */
   updateWidgetState: (state) => ipcRenderer.send("update-widget-state", state),
 
