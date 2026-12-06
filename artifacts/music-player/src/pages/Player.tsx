@@ -42,7 +42,7 @@ function useWindowHeight() {
   }, []);
   // The -18 corrects KDE Linux frameless-window sizing only — not needed on Windows/macOS/Android.
   const isLinux = currentPlatform === "electron" && platformAPI?.platform === "linux";
-  return (currentPlatform === "android" || !isLinux) ? height : height - 18;
+  return (false || !isLinux) ? height : height - 18;
 }
 
 export default function Player() {
@@ -179,7 +179,7 @@ export default function Player() {
   // Keep the compact dashboard wide; Windows playback controls live in the native desktop widget.
   const effectiveSidebarOpen = sidebarOpen && !miniMode;
 
-  const isAndroid = currentPlatform === "android";
+  const isAndroid = false;
   // TitleBar now renders on all non-Android Electron platforms (frame:false everywhere).
   const hasCustomTitleBar = !isAndroid && !!platformAPI;
 
