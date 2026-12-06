@@ -663,7 +663,7 @@ function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
 
 function ButtonsSection() {
   const { buttonVisibility, setButtonVisibility, resetButtonVisibility } = usePlayer();
-  const visible = BUTTON_DEFS.filter((d) => !d.desktopOnly || !isAndroid);
+  const visible = BUTTON_DEFS.filter((d) => !d.desktopOnly || currentPlatform === "electron");
 
   return (
     <div className="space-y-1 py-1">
@@ -955,7 +955,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
         {/* ── Behavior tab ── */}
         {tab === "behavior" && (
           <div className="py-1 space-y-5">
-            {!isAndroid && (
+            {currentPlatform === "electron" && (
               <>
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">
