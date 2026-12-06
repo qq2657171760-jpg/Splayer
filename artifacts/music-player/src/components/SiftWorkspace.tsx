@@ -7,6 +7,7 @@ import { useI18n } from "@/lib/i18n";
 
 type CaptureFormat = "FLAC" | "WAV" | "MP3" | "OGG";
 type AppItem = { pid: number; name: string; context: string; iconDataUrl?: string | null; activity: string };
+type OutputDevice = { id: string; name: string; isDefault: boolean };
 type CaptureResult = { path: string; frames: number; seconds: number; bytes: number };
 type CaptureStatus = {
   recording: boolean; seconds: number; capturedSeconds: number; savedSeconds: number;
@@ -64,7 +65,10 @@ export function SiftWorkspace({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
   const saved = useRef(loadSettings());
   const [apps, setApps] = useState<AppItem[]>([]);
+  const [outputDevices, setOutputDevices] = useState<OutputDevice[]>([]);
+  const [captureMode, setCaptureMode] = useState<"process" | "system">("process");
   const [selectedPid, setSelectedPid] = useState<number | null>(null);
+  const [selectedDeviceId, setSelectedDeviceId] = useState("");
   const [folder, setFolder] = useState(saved.current.folder);
   const [format, setFormat] = useState<CaptureFormat>(saved.current.format);
   const [bitrateKbps, setBitrateKbps] = useState(saved.current.bitrateKbps);
@@ -96,15 +100,22 @@ export function SiftWorkspace({ onClose }: { onClose: () => void }) {
     setError("");
     try {
       const result = await platformAPI.siftList();
-      setApps(result.apps || []);
-      setSelectedPid((current) => result.apps.some((app) => app.pid === current) ? current : result.apps[0]?.pid ?? null);
-      if (!result.apps.length) setNotice(t("No eligible application processes were found."));
+      const foundApps = result.apps || [];
+      const foundDevices = result.outputDevices || [];
+      setApps(foundApps);
+      setOutputDevices(foundDevices);
+      setSelectedPid((current) => foundApps.some((app) => app.pid === current) ? current : foundApps[0]?.pid ?? null);
+      setSelectedDeviceId((current) => foundDevices.some((device) => device.id === current)
+        ? current
+        : foundDevices.find((device) => device.isDefault)?.id ?? foundDevices[0]?.id ?? "");
+      if (captureMode === "process" && !foundApps.length) setNotice(t("No eligible application processes were found."));
+      else if (captureMode === "system" && !foundDevices.length) setNotice(t("No active system output devices were found."));
     } catch (e) {
       setError(localizeSiftError(e instanceof Error ? e.message : String(e), t));
     } finally {
       setLoadingApps(false);
     }
-  }, [t]);
+  }, [captureMode, t]);
 
   const loadStatus = useCallback(async () => {
     if (!platformAPI?.siftStatus) return;
@@ -154,12 +165,17 @@ export function SiftWorkspace({ onClose }: { onClose: () => void }) {
   };
 
   const startCapture = async () => {
-    if (!selectedPid) { setError(t("Select an application first.")); return; }
+    if (captureMode === "process" && !selectedPid) { setError(t("Select an application first.")); return; }
+    if (captureMode === "system" && !selectedDeviceId) { setError(t("Select an active system output device first.")); return; }
     if (!folder.trim()) { setError(t("Choose an output folder first.")); return; }
     if (!platformAPI?.siftStart) { setError(t("The Sift service is unavailable in this build.")); return; }
     setBusy(true); setError(""); setNotice(""); setResults([]); setRecoveryPath(null); autoStopRef.current = false;
     try {
-      await platformAPI.siftStart({ pid: selectedPid, folder, format, bitrateKbps, options });
+      await platformAPI.siftStart({
+        captureMode,
+        ...(captureMode === "process" ? { pid: selectedPid! } : { deviceId: selectedDeviceId }),
+        folder, format, bitrateKbps, options
+      });
       setStatus({ recording: true, seconds: 0, capturedSeconds: 0, savedSeconds: 0, levelDb: -100, active: false, sourceExited: false });
       setNotice(t("Capture started. Stop to finalize silence trimming and exports."));
     } catch (e) {
@@ -233,10 +249,23 @@ export function SiftWorkspace({ onClose }: { onClose: () => void }) {
           <section className="space-y-4 min-w-0">
             <div className="rounded-2xl border border-border bg-card p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <div><h2 className="font-semibold">{t("Applications")}</h2><p className="text-xs text-muted-foreground mt-1">{t("Capture only the selected process and its child processes. No microphone or system-audio fallback.")}</p></div>
+                <div><h2 className="font-semibold">{t("Capture source")}</h2><p className="text-xs text-muted-foreground mt-1">{captureMode === "process" ? t("Capture only the selected process and its child processes.") : t("Capture all audio rendered by the selected Windows output device. This is system loopback, not microphone input.")}</p></div>
                 <Button size="sm" variant="outline" onClick={() => void refreshApps()} disabled={loadingApps || recording}><RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${loadingApps ? "animate-spin" : ""}`} />{t("Refresh")}</Button>
               </div>
-              <div className="max-h-72 overflow-y-auto space-y-1 pr-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="text-xs text-muted-foreground space-y-1.5">{t("Capture mode")}
+                  <select value={captureMode} disabled={recording} onChange={(e) => { setCaptureMode(e.target.value as "process" | "system"); setError(""); setNotice(""); }} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground">
+                    <option value="process">{t("Application process")}</option>
+                    <option value="system">{t("System output loopback")}</option>
+                  </select>
+                </label>
+                {captureMode === "system" && <label className="text-xs text-muted-foreground space-y-1.5">{t("Output device")}
+                  <select value={selectedDeviceId} disabled={recording} onChange={(e) => setSelectedDeviceId(e.target.value)} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground">
+                    {outputDevices.map((device) => <option key={device.id} value={device.id}>{device.name}{device.isDefault ? " · " + t("Default") : ""}</option>)}
+                  </select>
+                </label>}
+              </div>
+              {captureMode === "process" ? <div className="max-h-72 overflow-y-auto space-y-1 pr-1">
                 {apps.map((app) => (
                   <button key={app.pid} disabled={recording} onClick={() => setSelectedPid(app.pid)}
                     className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left border transition-colors ${selectedPid === app.pid ? "border-primary/60 bg-primary/10" : "border-transparent hover:bg-muted/60"} ${recording ? "opacity-80" : ""}`}>
@@ -247,7 +276,11 @@ export function SiftWorkspace({ onClose }: { onClose: () => void }) {
                   </button>
                 ))}
                 {!apps.length && <div className="py-8 text-center text-sm text-muted-foreground">{loadingApps ? t("Scanning running applications...") : t("No application processes found. Select Refresh to retry.")}</div>}
-              </div>
+              </div> : <div className="rounded-xl border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
+                {outputDevices.length
+                  ? t("System loopback records the mixed output from every application routed to this device.")
+                  : t("No active render devices are available. Connect or enable a Windows output device, then refresh.")}
+              </div>}
             </div>
 
             <div className="rounded-2xl border border-border bg-card p-4 space-y-3">
@@ -300,7 +333,7 @@ export function SiftWorkspace({ onClose }: { onClose: () => void }) {
 
           <section className="space-y-4 min-w-0">
             <div className="rounded-2xl border border-border bg-card p-4 space-y-4">
-              <div className="flex items-center justify-between"><div><h2 className="font-semibold">{t("Capture session")}</h2><p className="text-xs text-muted-foreground mt-1">{selectedApp ? selectedApp.name : t("No application selected")}</p></div><span className={`text-xs px-2.5 py-1 rounded-full ${recording ? "bg-emerald-500/15 text-emerald-500" : "bg-muted text-muted-foreground"}`}>{recording ? (status?.active ? t("Recording") : t("Waiting for sound")) : t("Stopped")}</span></div>
+              <div className="flex items-center justify-between"><div><h2 className="font-semibold">{t("Capture session")}</h2><p className="text-xs text-muted-foreground mt-1">{captureMode === "system" ? (outputDevices.find((device) => device.id === selectedDeviceId)?.name || t("System output loopback")) : (selectedApp ? selectedApp.name : t("No application selected"))}</p></div><span className={`text-xs px-2.5 py-1 rounded-full ${recording ? "bg-emerald-500/15 text-emerald-500" : "bg-muted text-muted-foreground"}`}>{recording ? (status?.active ? t("Recording") : t("Waiting for sound")) : t("Stopped")}</span></div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-xl bg-muted/50 p-3"><div className="text-xs text-muted-foreground">{t("Session time")}</div><div className="text-2xl font-mono mt-1 tabular-nums">{formatClock(status?.seconds || 0)}</div></div>
                 <div className="rounded-xl bg-muted/50 p-3"><div className="text-xs text-muted-foreground">{t("Estimated retained audio")}</div><div className="text-2xl font-mono mt-1 tabular-nums">{formatClock(status?.savedSeconds || 0)}</div></div>
