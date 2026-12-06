@@ -49,6 +49,9 @@
                     </Capabilities>
                     <ThemeResources>
                       <Icons><Icon Path="ProviderAssets\StoreLogo.png" /></Icons>
+                      <Screenshots>
+                        <Screenshot Path="ProviderAssets\WidgetPreview.png" DisplayAltText="Splayer music playback widget preview" />
+                      </Screenshots>
                       <DarkMode />
                       <LightMode />
                     </ThemeResources>
