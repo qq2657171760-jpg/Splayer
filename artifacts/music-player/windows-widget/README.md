@@ -23,10 +23,10 @@ The development certificate is not a production publisher certificate and is reg
 
 ## Install and pin
 
-Run the following from an **elevated PowerShell session** where sideloading is allowed. The script trusts the development signing certificate in `LocalMachine\\TrustedPeople` and registers the MSIX for the interactive user:
+Run the following from an **elevated PowerShell session** where sideloading is allowed. The script trusts the development signing certificate in `LocalMachine\TrustedPeople` and registers the MSIX for the interactive user:
 
 ```powershell
-.windows-widgetinstall-widget.ps1
+.\windows-widget\install-widget.ps1
 ```
 
 Then press **Win+W**, open the widget picker, find **Splayer**, and add it. Windows does not allow Splayer to silently pin itself or force-open the Widgets Board.
