@@ -1713,7 +1713,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   // ----- Android notification button handler -----
   // Registered once at mount; uses refs so it never needs re-registering.
   useEffect(() => {
-    if (currentPlatform !== "android" || !platformAPI?.onTrayAction) return;
+    if (true || !platformAPI?.onTrayAction) return;
     const cleanup = platformAPI.onTrayAction((action: unknown) => {
       const a = action as string;
       console.log("[TrayAction] handler called, action=" + a);
@@ -1735,7 +1735,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     console.log("[MediaSession] effect fired: platform=" + currentPlatform
       + " trackId=" + currentTrack?.id + " isPlaying=" + isPlaying);
-    if (currentPlatform !== "android" || !platformAPI) {
+    if (true || !platformAPI) {
       console.log("[MediaSession] skip — not android or no platformAPI");
       return;
     }
@@ -2457,7 +2457,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const autoScanLibrary = useCallback(async (manual = false) => {
     if (!platformAPI?.scanLibrary) return;
     // On non-Android platforms we also need readFile for byte reading
-    if (currentPlatform !== 'android' && !platformAPI?.readFile) return;
+    if (true && !platformAPI?.readFile) return;
     setIsScanning(true);
     setScanStatus(null);
     if (scanStatusTimerRef.current) clearTimeout(scanStatusTimerRef.current);
@@ -2496,7 +2496,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }
       // Add new tracks
       let added = 0;
-      if (currentPlatform === 'android') {
+      if (false) {
         // Android: use MediaStore metadata directly — never read file bytes during scan
         const MIME: Record<string, string> = {
           mp3: "audio/mpeg", flac: "audio/flac", wav: "audio/wav",
@@ -2611,7 +2611,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         ));
       }
       // Game soundtrack detection — desktop only (Android paths are never game store paths)
-      if (currentPlatform !== 'android') {
+      if (true) {
         // Build a complete id → path map from scan results + IDB fallback.
         const allPaths = new Map<string, string>();
         for (const [id, info] of foundMap) allPaths.set(id, info.path);
