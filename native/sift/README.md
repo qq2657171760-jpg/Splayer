@@ -10,7 +10,8 @@ Pinned upstream commit: `ec7c773bd7debe19caa46fb99844bd71c11ab016`
 ## Included capabilities
 
 - Windows process-tree WASAPI loopback capture for a selected application and its child processes.
-- No microphone capture and no fallback to system-wide output capture.
+- Optional system-output WASAPI loopback capture from a user-selected active render device (all applications mixed to that device).
+- No microphone capture; process mode remains isolated to the selected process tree and never silently falls back to system-wide capture.
 - Bounded capture queue, overflow/discontinuity detection and recoverable raw PCM spool.
 - PCM24, 48 kHz, stereo capture with RMS/hysteresis silence detection.
 - Adjustable threshold and silence grouping timeout.
