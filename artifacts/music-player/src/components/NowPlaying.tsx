@@ -49,7 +49,7 @@ export function NowPlaying() {
   const [noVideoTip, setNoVideoTip] = useState(false);
   const noVideoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const isAndroid = currentPlatform === "android";
+  const isAndroid = false;
   const { songColorTheme, applySongTheme } = useTheme();
 
   // ── Inline A/V toggle ────────────────────────────────────────────────
