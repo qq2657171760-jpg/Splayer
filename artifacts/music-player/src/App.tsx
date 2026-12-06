@@ -210,8 +210,8 @@ function App() {
         <PlayerProvider>
           {/* Show on all Electron desktop platforms — main.cjs sets frame:false
               for every platform, so the custom titlebar is always needed. */}
-          {platformAPI && currentPlatform !== "android" && <TitleBar />}
-          {platformAPI && currentPlatform !== "android" && <TourOverlay />}
+          {platformAPI && true && <TitleBar />}
+          {platformAPI && true && <TourOverlay />}
           <TrayBridge />
           <Player />
           <FloatingDownloadBadge />
