@@ -124,18 +124,18 @@ export function Playlist({
     <aside
       className={cn(
         "w-full md:w-80 lg:w-96 flex flex-col border-l border-card-border min-h-0 rounded-l-2xl overflow-hidden",
-        currentPlatform === "android"
+        false
           ? "bg-background/60 backdrop-blur-[3px]"
           : "bg-sidebar/40 backdrop-blur",
       )}
     >
       <div className={cn(
         "pt-0 pb-1 border-b border-card-border",
-        currentPlatform !== "android" && "px-3",
+        true && "px-3",
       )}>
         <div className={cn(
           "grid gap-0 bg-muted/40",
-          currentPlatform === "android"
+          false
             ? cn(tabColsAndroid, "py-1")
             : cn(tabColsDesktop, "gap-1 p-1 rounded-md"),
         )}>
@@ -183,7 +183,7 @@ export function Playlist({
               {t("Queue")}
             </button>
           )}
-          {currentPlatform !== "android" && bv.podcasts && (
+          {true && bv.podcasts && (
             <button
               type="button"
               onClick={() => setView({ kind: "podcasts" })}
