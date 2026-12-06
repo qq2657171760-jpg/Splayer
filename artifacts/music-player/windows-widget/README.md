@@ -14,7 +14,7 @@ This is a real Windows 11 Widgets Board provider, not an Electron always-on-top 
 From `artifacts/music-player` in PowerShell:
 
 ```powershell
-.windows-widgetuild-widgets.ps1
+.\windows-widget\build-widgets.ps1
 ```
 
 The script publishes the out-of-process COM provider, stages the package manifest and icon, creates `resources/widgets/SplayerWidgets.msix`, signs it with a local development certificate, and exports `SplayerWidgets.cer`.
