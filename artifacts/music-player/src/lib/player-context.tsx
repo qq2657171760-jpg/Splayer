@@ -1,4 +1,4 @@
-import { platformAPI, currentPlatform, convertFileUri } from "./platform-api";
+import { platformAPI, convertFileUri } from "./platform-api";
 import {
   createContext,
   useCallback,
@@ -843,12 +843,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [currentTrackId, playTrackById, currentTime]);
 
   // Stable refs so the onTrayAction handler never captures stale closures.
-  const togglePlayRef = useRef(togglePlay);
-  togglePlayRef.current = togglePlay;
-  const nextRef = useRef(next);
-  nextRef.current = next;
-  const prevRef = useRef(prev);
-  prevRef.current = prev;
 
   const handleEnded = useCallback(() => {
     const audio = audioRef.current;
@@ -1709,120 +1703,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     },
     [],
   );
-
-  // ----- Android notification button handler -----
-  // Registered once at mount; uses refs so it never needs re-registering.
-  useEffect(() => {
-    if (true || !platformAPI?.onTrayAction) return;
-    const cleanup = platformAPI.onTrayAction((action: unknown) => {
-      const a = action as string;
-      console.log("[TrayAction] handler called, action=" + a);
-      if (a === "play" || a === "pause") togglePlayRef.current();
-      else if (a === "next") nextRef.current();
-      else if (a === "previous" || a === "prev") prevRef.current();
-    });
-    console.log("[TrayAction] handler registered");
-    return cleanup as () => void;
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // ----- Android MediaSession sync -----
-
-  // Cached artwork base64 so we only re-fetch when the track changes.
-  const mediaArtRef   = useRef<string>("");
-  const mediaArtTrack = useRef<string>("");
-
-  // Update the Android MediaSession notification whenever track or isPlaying changes.
-  useEffect(() => {
-    console.log("[MediaSession] effect fired: platform=" + currentPlatform
-      + " trackId=" + currentTrack?.id + " isPlaying=" + isPlaying);
-    if (true || !platformAPI) {
-      console.log("[MediaSession] skip — not android or no platformAPI");
-      return;
-    }
-    const api = platformAPI as unknown as {
-      updateMediaSession?: (o: Record<string, unknown>) => Promise<void>;
-    };
-    if (!api.updateMediaSession) {
-      console.log("[MediaSession] skip — updateMediaSession method not found");
-      return;
-    }
-
-    const t = currentTrack;
-
-    // Build the base payload.  fileUri (the content:// URI) is passed on every
-    // call so the Java side can load embedded album art via MediaMetadataRetriever
-    // without any JS fetch/base64 round-trip.
-    const basePayload = () => ({
-      title:      t?.title  ?? "",
-      artist:     t?.artist ?? "",
-      album:      t?.album  ?? "",
-      fileUri:    (t as { path?: string } | null)?.path ?? "",
-      isPlaying,
-      positionMs: Math.round(currentTime * 1000),
-      durationMs: Math.round((duration || t?.duration || 0) * 1000),
-    });
-
-    if (!t) {
-      api.updateMediaSession!(basePayload());
-      return;
-    }
-
-    const trackId = t.id;
-
-    if (mediaArtTrack.current === trackId) {
-      // Same track — just update playback state.
-      // Only include artBase64 if we have a cached custom cover.
-      const payload: Record<string, unknown> = basePayload();
-      if (mediaArtRef.current) payload.artBase64 = mediaArtRef.current;
-      api.updateMediaSession!(payload);
-      return;
-    }
-
-    // Track changed — reset cache and push state (notification side loads art via fileUri).
-    mediaArtTrack.current = trackId;
-    mediaArtRef.current   = "";
-    api.updateMediaSession!(basePayload());
-
-    const trackPath = (t as { path?: string }).path;
-    const getTrackArt = (platformAPI as unknown as { getTrackArt?: (uri: string) => Promise<string> }).getTrackArt;
-
-    if (trackPath && getTrackArt) {
-      // Fetch embedded art natively (same source as the notification uses).
-      // On success, update the in-app player by setting embeddedCoverUrl and
-      // also forward the base64 to the notification service.
-      getTrackArt(trackPath)
-        .then((dataUrl) => {
-          if (mediaArtTrack.current !== trackId) return;
-          if (!dataUrl) return;
-          const b64 = dataUrl.split(",")[1] ?? "";
-          mediaArtRef.current = b64;
-          // Update in-app player — sets embeddedCoverUrl so AlbumCover shows the art.
-          setTracks((prev) => prev.map((tr) =>
-            tr.id === trackId ? { ...tr, embeddedCoverUrl: dataUrl } : tr,
-          ));
-          // Also push the art to the notification (belt-and-suspenders alongside fileUri).
-          api.updateMediaSession!({ ...basePayload(), artBase64: b64 });
-        })
-        .catch(() => {});
-    } else if (t.customCoverUrl) {
-      // No content URI (e.g. YouTube download) — fall back to fetching the custom cover.
-      fetch(t.customCoverUrl)
-        .then((r) => r.blob())
-        .then((blob) => new Promise<string>((res) => {
-          const reader = new FileReader();
-          reader.onload = () => res((reader.result as string).split(",")[1] ?? "");
-          reader.onerror = () => res("");
-          reader.readAsDataURL(blob);
-        }))
-        .then((b64) => {
-          if (mediaArtTrack.current === trackId && b64) {
-            mediaArtRef.current = b64;
-            api.updateMediaSession!({ ...basePayload(), artBase64: b64 });
-          }
-        })
-        .catch(() => {});
-    }
-  }, [currentTrack?.id, isPlaying]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ----- background download queue -----
 
