@@ -122,7 +122,6 @@
     }
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.3.1",
     "@hookform/resolvers": "^3.10.0",
     "@radix-ui/react-accordion": "^1.2.4",
     "@radix-ui/react-alert-dialog": "^1.1.7",
@@ -189,11 +188,6 @@
     "zod": "catalog:"
   },
   "dependencies": {
-    "@capacitor-community/http": "^1.4.1",
-    "@capacitor/android": "^8.3.1",
-    "@capacitor/browser": "^8.0.3",
-    "@capacitor/core": "^8.3.1",
-    "@capacitor/filesystem": "^8.1.2",
     "@distube/ytdl-core": "^4.16.12",
     "@tanstack/react-virtual": "^3.13.24",
     "astral-regex": "^2.0.0",
