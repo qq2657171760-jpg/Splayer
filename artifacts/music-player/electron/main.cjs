@@ -1234,10 +1234,16 @@ function _siftRequest(command, args = {}, timeoutMs = 30000) {
 
 ipcMain.handle("sift:list", () => _siftRequest("list", {}, 60000));
 ipcMain.handle("sift:start", (_event, args = {}) => {
-  if (!Number.isInteger(args.pid) || args.pid <= 0) throw new Error("Select a valid application process.");
+  const captureMode = args.captureMode === "system" ? "system" : "process";
+  if (captureMode === "process" && (!Number.isInteger(args.pid) || args.pid <= 0)) {
+    throw new Error("Select a valid application process.");
+  }
+  if (captureMode === "system" && args.deviceId != null && typeof args.deviceId !== "string") {
+    throw new Error("Invalid system output device.");
+  }
   if (typeof args.folder !== "string" || !path.isAbsolute(args.folder)) throw new Error("Choose an absolute output folder.");
   if (!["FLAC", "WAV", "MP3", "OGG"].includes(String(args.format || "FLAC").toUpperCase())) throw new Error("Unsupported Sift output format.");
-  return _siftRequest("start", { ...args, format: String(args.format || "FLAC").toUpperCase() });
+  return _siftRequest("start", { ...args, captureMode, format: String(args.format || "FLAC").toUpperCase() });
 });
 ipcMain.handle("sift:status", () => _siftRequest("status"));
 ipcMain.handle("sift:choose-recovery-file", async (event) => {
