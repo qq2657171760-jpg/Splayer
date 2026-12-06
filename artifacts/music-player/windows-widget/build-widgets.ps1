@@ -17,6 +17,38 @@ if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed with exit code $LASTEXIT
 Copy-Item (Join-Path $Publish "*") $Stage -Recurse -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $Stage "ProviderAssets"), (Join-Path $Stage "Public") | Out-Null
 Copy-Item (Join-Path $Root "build\icon.png") (Join-Path $Stage "ProviderAssets\StoreLogo.png") -Force
+
+# A screenshot is required by the Windows Widgets provider manifest.
+Add-Type -AssemblyName System.Drawing
+$PreviewPath = Join-Path $Stage "ProviderAssets\WidgetPreview.png"
+$Preview = [System.Drawing.Bitmap]::new(640, 360)
+$Graphics = [System.Drawing.Graphics]::FromImage($Preview)
+try {
+  $Graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+  $Graphics.Clear([System.Drawing.Color]::FromArgb(24, 26, 32))
+  $CardBrush = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(42, 45, 54))
+  $MainBrush = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::White)
+  $MutedBrush = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(178, 184, 198))
+  $AccentBrush = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(104, 142, 255))
+  $TitleFont = [System.Drawing.Font]::new("Segoe UI", 23, [System.Drawing.FontStyle]::Bold)
+  $BodyFont = [System.Drawing.Font]::new("Segoe UI", 15, [System.Drawing.FontStyle]::Regular)
+  $SmallFont = [System.Drawing.Font]::new("Segoe UI", 12, [System.Drawing.FontStyle]::Regular)
+  $Graphics.FillRectangle($CardBrush, 20, 20, 600, 320)
+  $Graphics.DrawString("Splayer", $BodyFont, $MutedBrush, 46, 42)
+  $Graphics.DrawString("Nothing playing", $TitleFont, $MainBrush, 46, 94)
+  $Graphics.DrawString("Splayer music player", $BodyFont, $MutedBrush, 46, 143)
+  $Graphics.DrawString("Paused", $SmallFont, $MutedBrush, 46, 198)
+  $Graphics.FillRectangle($AccentBrush, 46, 238, 548, 6)
+  $Graphics.DrawString("0:00 / 0:00", $SmallFont, $MutedBrush, 46, 255)
+  $Graphics.DrawString("Previous       Play       Next       Open Splayer", $BodyFont, $MainBrush, 46, 294)
+  $TitleFont.Dispose(); $BodyFont.Dispose(); $SmallFont.Dispose()
+  $CardBrush.Dispose(); $MainBrush.Dispose(); $MutedBrush.Dispose(); $AccentBrush.Dispose()
+  $Preview.Save($PreviewPath, [System.Drawing.Imaging.ImageFormat]::Png)
+}
+finally {
+  $Graphics.Dispose()
+  $Preview.Dispose()
+}
 Copy-Item (Join-Path $PSScriptRoot "Package.appxmanifest") (Join-Path $Stage "AppxManifest.xml") -Force
 Copy-Item (Join-Path $PSScriptRoot "Public\*") (Join-Path $Stage "Public") -Recurse -Force
 
