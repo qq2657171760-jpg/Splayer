@@ -105,7 +105,6 @@ Play your local music, download from YouTube, stream Spotify playlists, follow l
 |----------|------|-------|
 | **Linux** | `Splayer-0.2.0.AppImage` | Works on any distro, no install needed |
 | **Windows** | `Splayer_Setup.exe` | Run the installer (Windows build includes .NET 10 Sift capture service) |
-| **Android** | `Splayer-v0.1.0-android.apk` | Sideload — enable Unknown sources in Android settings |
 
 👉 **[Download latest release](https://github.com/yoyoevoo/Splayer/releases/latest)**
 
@@ -120,13 +119,6 @@ chmod +x Splayer-0.2.0.AppImage
 > **Note:** If the app doesn't launch, the `--no-sandbox` flag fixes a common sandbox error on most Linux distros.
 ---
 
-## Android
-
-Splayer is available as a sideloadable APK. Enable **Unknown sources** in your Android settings, download the APK, and install it.
-Android-only features: local music library, YouTube download, equalizer with reverb, audiobooks, mini player.
-Spotify and podcasts are desktop-only for now.
-
-👉 **[Download latest release](https://github.com/yoyoevoo/Splayer/releases/tag/v.0.1.0.Android)**
 
 ---
 
