@@ -156,10 +156,14 @@ declare global {
       /** Enable or disable OS media integration (MPRIS on Linux, SMTC on Windows). */
       setOsMediaEnabled: (enabled: boolean) => void;
 
-      /** Sift process-loopback capture and silence-aware export service. */
-      siftList?: () => Promise<{ apps: Array<{ pid: number; name: string; context: string; iconDataUrl?: string | null; activity: string }> }>;
+      /** Sift process-loopback and system-output loopback capture service. */
+      siftList?: () => Promise<{
+        apps: Array<{ pid: number; name: string; context: string; iconDataUrl?: string | null; activity: string }>;
+        outputDevices: Array<{ id: string; name: string; isDefault: boolean }>;
+      }>;
       siftStart?: (args: {
-        pid: number; folder: string; format: "FLAC" | "WAV" | "MP3" | "OGG"; bitrateKbps: number;
+        captureMode: "process" | "system"; pid?: number; deviceId?: string;
+        folder: string; format: "FLAC" | "WAV" | "MP3" | "OGG"; bitrateKbps: number;
         options: { skipSilence: boolean; trimEdges: boolean; removeBriefEdges: boolean; separateFiles: boolean;
           thresholdDb: number; silenceMs: number; preRollMs: number; postRollMs: number; minimumMs: number };
       }) => Promise<{ recording: boolean }>;
