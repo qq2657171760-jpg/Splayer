@@ -9,6 +9,7 @@ using NAudio.CoreAudioApi;
 namespace Sift.Service;
 
 public sealed record ProcessInfo(int Pid, string Name, string Context, string? IconDataUrl, string Activity);
+public sealed record OutputDeviceInfo(string Id, string Name, bool IsDefault);
 
 public static class Applications
 {
@@ -27,6 +28,26 @@ public static class Applications
 
     [DllImport("user32.dll")]
     private static extern bool DestroyIcon(IntPtr icon);
+
+    public static List<OutputDeviceInfo> ListOutputDevices()
+    {
+        using var enumerator = new MMDeviceEnumerator();
+        var defaultId = "";
+        try
+        {
+            using var defaultDevice = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+            defaultId = defaultDevice.ID;
+        }
+        catch { }
+        var devices = enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active);
+        var result = new List<OutputDeviceInfo>();
+        foreach (var device in devices)
+        {
+            using (device)
+                result.Add(new OutputDeviceInfo(device.ID, device.FriendlyName, device.ID == defaultId));
+        }
+        return result.OrderByDescending(x => x.IsDefault).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
 
     public static List<ProcessInfo> List()
     {
