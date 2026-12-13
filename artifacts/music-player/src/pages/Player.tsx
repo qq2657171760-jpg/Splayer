@@ -1,13 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { platformAPI, currentPlatform } from "@/lib/platform-api";
-import { ChevronDown, ChevronLeft, ChevronRight, Music, Youtube, Palette, Settings, Upload } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { ChevronLeft, ChevronRight, Upload } from "lucide-react";
 import { usePlayer } from "@/lib/player-context";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/EmptyState";
@@ -23,7 +16,6 @@ import { SettingsDialog } from "@/components/SettingsDialog";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "@/lib/theme-context";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { DownloadQueueButton } from "@/components/DownloadQueuePanel";
 import { SiftWorkspace } from "@/components/SiftWorkspace";
 
 
@@ -39,9 +31,9 @@ function useWindowHeight() {
     const t2 = setTimeout(update, 800);
     return () => { window.removeEventListener("resize", update); clearTimeout(t1); clearTimeout(t2); };
   }, []);
-  // The -18 corrects KDE Linux frameless-window sizing only — not needed on Windows/macOS/Android.
+  // Account for KDE Linux frameless-window sizing.
   const isLinux = currentPlatform === "electron" && platformAPI?.platform === "linux";
-  return (false || !isLinux) ? height : height - 18;
+  return isLinux ? height - 18 : height;
 }
 
 export default function Player() {
@@ -162,7 +154,7 @@ export default function Player() {
       else if (e.key === "s" || e.key === "S") { toggleShuffle(); }
       else if (e.key === "r" || e.key === "R") { cycleRepeat(); }
       else if (e.key === "?")                  { setShortcutsOpen((o) => !o); }
-      else if ((e.key === "p" || e.key === "P") && !isAndroid) { setMiniMode(!miniMode); }
+      else if (e.key === "p" || e.key === "P") { setMiniMode(!miniMode); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -178,20 +170,16 @@ export default function Player() {
   // Keep the compact dashboard wide; Windows playback controls live in the native desktop widget.
   const effectiveSidebarOpen = sidebarOpen && !miniMode;
 
-  const isAndroid = false;
-  // TitleBar now renders on all non-Android Electron platforms (frame:false everywhere).
-  const hasCustomTitleBar = !isAndroid && !!platformAPI;
+  const hasCustomTitleBar = !!platformAPI;
 
   return (
     <div data-debug="player-root" className={cn(
       "w-full flex flex-col text-foreground overflow-hidden relative",
       // On desktop with a wallpaper active, keep the root transparent so the
       // wallpaper fills the backdrop and backdrop-filter elements show it cleanly.
-      // On Android or when no wallpaper is set, keep the solid bg-background.
-      (!wallpaper || isAndroid) && "bg-background",
+      !wallpaper && "bg-background",
     )} style={{
       height: winHeight + "px",
-      paddingTop: isAndroid ? "env(safe-area-inset-top, 0px)" : undefined,
     }}>
       {/* Reserve the custom titlebar height after removing the duplicate desktop header row. */}
       {hasCustomTitleBar && <div className="h-9 w-full shrink-0" />}
@@ -206,92 +194,8 @@ export default function Player() {
         </div>
       )}
 
-      {/* ── Header ─────────────────────────────────────────────────────── */}
-      {isAndroid ? (
-        /* Android: single header row, unchanged */
-        <header className={cn(
-          "relative z-[1] flex items-center justify-between py-3 border-b border-card-border",
-          isAndroid ? "px-2" : "px-5",
-        )}>
-          <div className="flex items-center gap-2.5">
-            {!miniMode && hasTracks && (
-              <Button
-                size="icon"
-                variant="ghost"
-                onClick={() => setMiniMode(true)}
-                className="h-8 w-8 text-muted-foreground -ml-1 mr-0.5"
-                aria-label="Back to library"
-                title="Back to library"
-              >
-                <ChevronDown className="w-5 h-5" />
-              </Button>
-            )}
-            <div className="w-8 h-8 rounded-md flex items-center justify-center bg-primary/15 text-primary">
-              <Music className="w-4 h-4" strokeWidth={2} />
-            </div>
-            <div className="leading-tight">
-              <div className="text-sm font-serif tracking-tight">Splayer</div>
-              <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
-                Local listening room
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
-              size="icon"
-              variant="ghost"
-              onClick={() => setYtOpen(true)}
-              className="h-11 w-11 text-red-500"
-              aria-label="Download from YouTube"
-              title="Download from YouTube"
-            >
-              <Youtube className="w-4 h-4" />
-            </Button>
-            <DownloadQueueButton />
-            <Button
-              size="icon"
-              variant="ghost"
-              onClick={() => setAppearanceOpen(true)}
-              className="h-8 w-8 text-muted-foreground"
-              aria-label="Appearance"
-              title="Appearance"
-            >
-              <Palette className="w-4 h-4" />
-            </Button>
-            <Button
-              size="icon"
-              variant="ghost"
-              onClick={() => setSettingsOpen(true)}
-              className="h-8 w-8 text-muted-foreground"
-              aria-label="Settings"
-              title="Settings"
-            >
-              <Settings className="w-4 h-4" />
-            </Button>
-          </div>
-        </header>
-      ) : null}
       {/* ── Main content ───────────────────────────────────────────────── */}
       <div className="relative z-[1] flex-1 flex overflow-hidden">
-        {isAndroid ? (
-          /* Android: mini mode = library view; full mode = NowPlaying */
-          !miniMode && hasTracks ? (
-            <ErrorBoundary>
-              <NowPlaying />
-            </ErrorBoundary>
-          ) : hasTracks ? (
-            <ErrorBoundary>
-              <Playlist
-                hasTracks={hasTracks}
-
-              />
-            </ErrorBoundary>
-          ) : (
-            <div className="relative flex-1 min-h-0">
-              <EmptyState />
-            </div>
-          )
-        ) : (
           /* Desktop: primary area + collapsible sidebar */
           <>
             {/* Primary content — NowPlaying or HomeDashboard.
@@ -365,10 +269,7 @@ export default function Player() {
               </div>
             )}
           </>
-        )}
       </div>
-
-                    <HomeDashboard />
 
       <PlayerControls />
       {/* ── Drag overlay ──────────────────────────────────────────────── */}
