@@ -196,7 +196,7 @@ export default function Player() {
 
       {/* ── Main content ───────────────────────────────────────────────── */}
       <div className="relative z-[1] flex-1 flex overflow-hidden">
-          /* Desktop: primary area + collapsible sidebar */
+          {/* Primary desktop area and collapsible sidebar */}
           <>
             {/* Primary content — NowPlaying or HomeDashboard.
                 Hosts the hover zone and the toggle chevron button. */}
