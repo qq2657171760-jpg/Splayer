@@ -157,6 +157,11 @@ function TrayBridge() {
     });
   }, [currentTime, currentTrack?.duration, isPlaying]);
 
+  // Keep the current lyric line visible in the Windows Widgets mini-player.
+  useEffect(() => {
+    api?.updateWidgetLyrics?.(lyricLine);
+  }, [lyricLine]);
+
   useEffect(() => {
     const cleanup = api?.onTrayAction?.((action: unknown) => {
       console.log("[TrayBridge] onTrayAction received:", action);
