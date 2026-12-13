@@ -1,6 +1,18 @@
 "use strict";
 const { contextBridge, ipcRenderer } = require("electron");
 
+async function invokeSift(channel, ...args) {
+  try {
+    return await ipcRenderer.invoke(channel, ...args);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const failure = new Error(message);
+    const match = message.match(/\\(Recovery PCM: (.+)\\)$/);
+    if (match) failure.recoveryPath = match[1];
+    throw failure;
+  }
+}
+
 contextBridge.exposeInMainWorld("electronAPI", {
   /** Open an OS folder-picker dialog. Returns the chosen path or null if cancelled. */
   showFolderDialog: () => ipcRenderer.invoke("show-folder-dialog"),
@@ -128,12 +140,12 @@ contextBridge.exposeInMainWorld("electronAPI", {
   readFile: (filePath) => ipcRenderer.invoke("read-file", filePath),
 
   /** Sift Windows desktop process/system loopback capture bridge. */
-  siftList: () => ipcRenderer.invoke("sift:list"),
-  siftStart: (args) => ipcRenderer.invoke("sift:start", args),
-  siftStatus: () => ipcRenderer.invoke("sift:status"),
-  siftStop: () => ipcRenderer.invoke("sift:stop"),
-  siftRecover: (args) => ipcRenderer.invoke("sift:recover", args),
-  siftChooseRecoveryFile: () => ipcRenderer.invoke("sift:choose-recovery-file"),
+  siftList: () => invokeSift("sift:list"),
+  siftStart: (args) => invokeSift("sift:start", args),
+  siftStatus: () => invokeSift("sift:status"),
+  siftStop: () => invokeSift("sift:stop"),
+  siftRecover: (args) => invokeSift("sift:recover", args),
+  siftChooseRecoveryFile: () => invokeSift("sift:choose-recovery-file"),
   siftOpenFile: (filePath) => ipcRenderer.invoke("sift:open-file", filePath),
   siftShowInFolder: (filePath) => ipcRenderer.invoke("sift:show-in-folder", filePath),
 
