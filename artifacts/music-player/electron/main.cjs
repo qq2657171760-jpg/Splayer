@@ -959,7 +959,7 @@ function _persistWidgetState(state) {
     position: Number.isFinite(state.position) ? Math.max(0, state.position) : (_widgetLastState?.position || 0),
     duration: Number.isFinite(state.duration) ? Math.max(0, state.duration) : (_widgetLastState?.duration || 0),
     sentAt: Number.isFinite(state.sentAt) ? state.sentAt : Date.now(),
-    language: state.language === "cn" ? "cn" : (_widgetLastState?.language || "en"),
+    language: state.language === "cn" || state.language === "en" ? state.language : (_widgetLastState?.language || "en"),
     appExecutable: app.getPath("exe"),
     updatedAt: Date.now(),
   };
