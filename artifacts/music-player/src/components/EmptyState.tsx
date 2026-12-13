@@ -25,7 +25,7 @@ export function EmptyState() {
     e.target.value = "";
   };
 
-  const isAndroid = currentPlatform === "android";
+  const isAndroid = false;
 
   return (
     <motion.div

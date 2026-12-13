@@ -6,16 +6,30 @@ on:
       - feature/wasapi-exclusive-zh-cn
     paths:
       - "artifacts/music-player/native/wasapi/**"
+      - "artifacts/music-player/native/sift/**"
+      - "native/sift/**"
+      - "artifacts/music-player/scripts/build-sift.*"
       - "artifacts/music-player/scripts/build-wasapi.mjs"
       - "artifacts/music-player/src/**"
       - "artifacts/music-player/electron/**"
+      - "artifacts/music-player/windows-widget/**"
       - "artifacts/music-player/package.json"
+      - "pnpm-lock.yaml"
+      - "README.md"
       - "artifacts/music-player/tsconfig.json"
       - ".github/workflows/wasapi-build.yml"
   pull_request:
     branches:
       - main
+      - feature/wasapi-exclusive-zh-cn
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   validate-windows:
@@ -27,6 +41,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Validate Electron main and preload scripts
+        run: |
+          node --check artifacts/music-player/electron/main.cjs
+          node --check artifacts/music-player/electron/preload.cjs
+      - name: Set up .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
         with:
@@ -39,17 +61,101 @@ jobs:
       - name: Compile WASAPI native worker
         working-directory: artifacts/music-player
         run: node scripts/build-wasapi.mjs
+      - name: Compile Sift process-loopback service
+        working-directory: artifacts/music-player
+        run: node scripts/build-sift.mjs
+      - name: Build Windows installer
+        run: pnpm --filter @workspace/music-player dist:win
+      - name: Scan Windows release payloads and create SHA-256 manifest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $Root = Join-Path $PWD "artifacts/music-player"
+          $Files = @(
+            (Join-Path $Root "resources/wasapi/splayer-wasapi.exe"),
+            (Join-Path $Root "resources/sift/Sift.Service.exe"),
+            (Join-Path $Root "resources/widgets/SplayerWidgets.msix"),
+            (Join-Path $Root "release/Splayer_Setup.exe")
+          )
+          foreach ($File in $Files) {
+            if (-not (Test-Path -LiteralPath $File -PathType Leaf)) {
+              throw "Required release payload is missing: $File"
+            }
+          }
+
+          $MpCmdRun = Get-ChildItem "$env:ProgramData/Microsoft/Windows Defender/Platform/*/MpCmdRun.exe" -ErrorAction SilentlyContinue |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $MpCmdRun) {
+            $Fallback = Join-Path $env:ProgramFiles "Windows Defender/MpCmdRun.exe"
+            if (Test-Path $Fallback) { $MpCmdRun = Get-Item $Fallback }
+          }
+          if (-not $MpCmdRun) {
+            throw "Microsoft Defender command-line scanner was not found; refusing to publish unscanned artifacts."
+          }
+
+          & $MpCmdRun.FullName -SignatureUpdate
+          if ($LASTEXITCODE -ne 0) { throw "Microsoft Defender signature update failed: $LASTEXITCODE" }
+          foreach ($File in $Files) {
+            Write-Host "Microsoft Defender scan: $File"
+            & $MpCmdRun.FullName -Scan -ScanType 3 -File $File -DisableRemediation
+            if ($LASTEXITCODE -ne 0) {
+              throw "Microsoft Defender scan failed or reported a detection for $File (exit $LASTEXITCODE)."
+            }
+          }
+
+          $ReleaseDir = Join-Path $Root "release"
+          $Manifest = Join-Path $ReleaseDir "SHA256SUMS.txt"
+          $Files | ForEach-Object {
+            $Hash = Get-FileHash -LiteralPath $_ -Algorithm SHA256
+            "{0}  {1}" -f $Hash.Hash.ToLowerInvariant(), (Resolve-Path -LiteralPath $_).Path.Substring($PWD.Path.Length + 1)
+          } | Set-Content -LiteralPath $Manifest -Encoding ascii
+
+          $Report = @(
+            "# Windows artifact security report",
+            "",
+            "- Source commit: $env:GITHUB_SHA",
+            "- Microsoft Defender scan: passed for all four release payloads.",
+            "- SHA-256 manifest: SHA256SUMS.txt",
+            "- Authenticode: this validation workflow does not apply a public-trust code-signing certificate.",
+            "- SmartScreen reputation: not assessed by this CI run."
+          )
+          $Report | Set-Content -LiteralPath (Join-Path $ReleaseDir "SECURITY-REPORT.md") -Encoding utf8
+
+          Write-Host "Authenticode signature status (informational; unsigned CI artifacts are not production releases):"
+          foreach ($File in @($Files[0], $Files[1], $Files[2], $Files[3])) {
+            $Signature = Get-AuthenticodeSignature -LiteralPath $File
+            Write-Host ("{0}: {1} ({2})" -f (Split-Path $File -Leaf), $Signature.Status, $Signature.StatusMessage)
+          }
+      - name: Upload Sift capture service
+        uses: actions/upload-artifact@v4
+        with:
+          name: splayer-sift-x64
+          path: artifacts/music-player/resources/sift/Sift.Service.exe
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload native worker build
         uses: actions/upload-artifact@v4
         with:
           name: splayer-wasapi-x64
           path: artifacts/music-player/resources/wasapi/splayer-wasapi.exe
           if-no-files-found: error
-      - name: Build Windows installer
-        run: pnpm --filter @workspace/music-player dist:win
-      - name: Upload Windows installer
+          retention-days: 14
+      - name: Upload Windows Widgets provider package
+        uses: actions/upload-artifact@v4
+        with:
+          name: splayer-windows-widgets-msix
+          path: |
+            artifacts/music-player/resources/widgets/SplayerWidgets.msix
+            artifacts/music-player/resources/widgets/SplayerWidgets.cer
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload Windows installer and security reports
         uses: actions/upload-artifact@v4
         with:
           name: splayer-windows-installer
-          path: artifacts/music-player/release/Splayer_Setup.exe
+          path: |
+            artifacts/music-player/release/Splayer_Setup.exe
+            artifacts/music-player/release/SHA256SUMS.txt
+            artifacts/music-player/release/SECURITY-REPORT.md
           if-no-files-found: error
+          retention-days: 14

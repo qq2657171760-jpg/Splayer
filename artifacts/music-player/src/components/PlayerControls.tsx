@@ -31,7 +31,6 @@ import { formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { EQPanel } from "./EQPanel";
 import { currentPlatform } from "@/lib/platform-api";
-import { AndroidEQPanel } from "./AndroidEQPanel";
 import { WaveformScrubber } from "./WaveformScrubber";
 
 function useSleepTimer(onExpire: () => void) {
@@ -280,9 +279,9 @@ export function PlayerControls() {
         data-testid="player-controls"
         className={cn(
           "border-t border-card-border px-4 py-3",
-          currentPlatform === "android" ? "relative z-10 bg-card" : "bg-card/60 backdrop-blur",
+          false ? "relative z-10 bg-card" : "bg-card/60 backdrop-blur",
         )}
-        style={currentPlatform === "android"
+        style={false
           ? { backgroundColor: "hsl(var(--card) / 1)" }
           : undefined}
       >
@@ -427,7 +426,7 @@ export function PlayerControls() {
             </div>
 
             {/* Android-only second row: EQ + crossfade */}
-            {currentPlatform === "android" && (
+            {false && (
               <div className="flex items-center gap-3 pt-0.5">
                 {bv.equalizer && (
                   <Button
@@ -701,7 +700,6 @@ export function PlayerControls() {
         </div>
       </div>
 
-      <AndroidEQPanel open={androidEQOpen} onOpenChange={setAndroidEQOpen} />
     </>
   );
 }

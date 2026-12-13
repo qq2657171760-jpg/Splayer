@@ -18,7 +18,7 @@ export function JumpToCurrentButton({ onClick, visible, elevated = false }: Prop
   // On Android in mini-mode the MiniPlayer card sits 24 px from the bottom and
   // is 80 px tall, so its top edge is 104 px from the bottom.  Add a 12 px gap
   // → 116 px.  When the SelectionActionBar is also visible, add another 48 px.
-  const androidMini = currentPlatform === "android" && miniMode;
+  const androidMini = false && miniMode;
   const bottomClass = androidMini
     ? (elevated ? "bottom-[164px]" : "bottom-[116px]")
     : (elevated ? "bottom-[52px]"  : "bottom-3");

@@ -5,7 +5,6 @@ import { cn } from "@/lib/utils";
 import { usePlayer } from "@/lib/player-context";
 
 const TOUR_KEY    = "splayer_tour_done";
-const VIZ_TIP_KEY = "splayer_viz_tip_done";
 const PAD    = 10;
 const TW     = 300;
 const TH     = 200;
@@ -51,13 +50,6 @@ const STEPS: Step[] = [
     selector: '[data-testid="button-eq"]',
     title: "Equalizer",
     description: "Open the equalizer to tune your sound with presets or manual sliders.",
-  },
-  {
-    selector: "",
-    informational: true,
-    title: "Fullscreen Visualizer",
-    description:
-      "When a song is playing, switch to Full Player mode and click the expand icon on the album art to open the fullscreen visualizer — it reacts to your music in real time.",
   },
   {
     selector: '[data-testid="button-lyrics"]',
@@ -525,126 +517,5 @@ export function TourOverlay() {
         )}
       </motion.div>
     </AnimatePresence>
-  );
-}
-
-// ── VizTip — one-time pulsing hint on the fullscreen visualizer button ────────
-
-export function VizTip() {
-  const { currentTrack } = usePlayer();
-  const prevTrack = useRef<typeof currentTrack>(null);
-  const [visible,  setVisible]  = useState(false);
-  const [btnRect,  setBtnRect]  = useState<DOMRect | null>(null);
-
-  useEffect(() => {
-    const prev = prevTrack.current;
-    prevTrack.current = currentTrack;
-
-    // Only fires on the null → track transition
-    if (prev !== null || currentTrack === null) return;
-    if (localStorage.getItem(VIZ_TIP_KEY)) return;
-
-    const btn = document.querySelector('[data-testid="button-fs-visualizer"]') as HTMLElement | null;
-    if (!btn) return;
-    const r = btn.getBoundingClientRect();
-    if (r.width === 0 || r.height === 0) return;
-
-    setBtnRect(r);
-    setVisible(true);
-
-    const t = setTimeout(() => {
-      localStorage.setItem(VIZ_TIP_KEY, "1");
-      setVisible(false);
-    }, 4000);
-    return () => clearTimeout(t);
-  }, [currentTrack]);
-
-  useEffect(() => {
-    if (!visible) return;
-    const dismiss = () => {
-      localStorage.setItem(VIZ_TIP_KEY, "1");
-      setVisible(false);
-    };
-    window.addEventListener("pointerdown", dismiss, { once: true });
-    return () => window.removeEventListener("pointerdown", dismiss);
-  }, [visible]);
-
-  if (!visible || !btnRect) return null;
-
-  const cx   = btnRect.left + btnRect.width  / 2;
-  const cy   = btnRect.top  + btnRect.height / 2;
-  const size = Math.max(btnRect.width, btnRect.height);
-
-  return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 9980, pointerEvents: "none" }}>
-      {/* Pulsing rings centered on the button */}
-      {[0, 1].map(i => (
-        <motion.div
-          key={i}
-          style={{
-            position: "absolute",
-            left: cx, top: cy,
-            x: "-50%", y: "-50%",
-            width: size + 6, height: size + 6,
-            borderRadius: "50%",
-            border: "1.5px solid hsl(var(--primary) / 0.75)",
-          }}
-          initial={{ scale: 1, opacity: 0.85 }}
-          animate={{ scale: 1.7 + i * 0.25, opacity: 0 }}
-          transition={{
-            duration: 1.3, repeat: Infinity, repeatType: "loop",
-            delay: i * 0.55, ease: "easeOut",
-          }}
-        />
-      ))}
-
-      {/* Glowing border around the button */}
-      <div
-        style={{
-          position: "absolute",
-          left: btnRect.left - 3, top: btnRect.top - 3,
-          width: btnRect.width + 6, height: btnRect.height + 6,
-          borderRadius: 99,
-          boxShadow: [
-            "0 0 0 1.5px hsl(var(--primary))",
-            "0 0 10px 3px hsl(var(--primary) / 0.5)",
-          ].join(", "),
-        }}
-      />
-
-      {/* Tooltip bubble */}
-      <motion.div
-        initial={{ opacity: 0, y: -4 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2, delay: 0.1 }}
-        style={{
-          position: "absolute",
-          left: cx, top: btnRect.bottom + 8,
-          x: "-50%",
-          background: "rgba(14,14,22,0.96)",
-          border: "1px solid rgba(255,255,255,0.1)",
-          borderRadius: 8,
-          padding: "5px 11px",
-          whiteSpace: "nowrap",
-          fontSize: 12,
-          fontWeight: 500,
-          color: "rgba(255,255,255,0.85)",
-          backdropFilter: "blur(12px)",
-          boxShadow: "0 4px 16px rgba(0,0,0,0.4)",
-        }}
-      >
-        Open fullscreen visualizer
-        {/* Arrow pointing up toward the button */}
-        <div style={{
-          position: "absolute",
-          top: -4, left: "50%",
-          transform: "translateX(-50%) rotate(45deg)",
-          width: 7, height: 7,
-          background: "rgba(14,14,22,0.96)",
-          borderTop: "1px solid rgba(255,255,255,0.1)",
-          borderLeft: "1px solid rgba(255,255,255,0.1)",
-        }} />
-      </motion.div>
-    </div>
   );
 }
