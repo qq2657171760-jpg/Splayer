@@ -1284,7 +1284,11 @@ function _ensureSiftService() {
         if (message.ok) pending.resolve(message.data);
         else {
           const detail = message.recoveryPath ? message.error + " (Recovery PCM: " + message.recoveryPath + ")" : message.error;
-          pending.reject(new Error(detail || "Sift service failed."));
+          const failure = new Error(detail || "Sift service failed.");
+          if (typeof message.recoveryPath === "string" && message.recoveryPath.length > 0) {
+            failure.recoveryPath = message.recoveryPath;
+          }
+          pending.reject(failure);
         }
       } catch (error) {
         console.warn("[Sift] ignored invalid service response:", error.message);
