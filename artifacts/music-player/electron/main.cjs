@@ -2985,6 +2985,7 @@ ipcMain.on("window-maximize", () => {
 ipcMain.on("window-close", () => {
   if (!mainWindow) return;
   if (!isQuitting && closeBehavior === "tray") {
+    _hideMiniPlayer();
     mainWindow.hide();
   } else {
     isQuitting = true;
