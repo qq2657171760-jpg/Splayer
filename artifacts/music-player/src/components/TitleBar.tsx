@@ -1,5 +1,5 @@
 
-import { Minus, Mic2, Square, X } from "lucide-react";
+import { Minus, Mic2, Settings, Square, X } from "lucide-react";
 import { platformAPI } from "@/lib/platform-api";
 import { useI18n } from "@/lib/i18n";
 
@@ -16,6 +16,15 @@ export function TitleBar() {
         className="flex items-center gap-0.5"
         style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}
       >
+        <button
+          data-testid="button-open-settings"
+          onClick={() => window.dispatchEvent(new CustomEvent("splayer-open-settings"))}
+          title={t("Settings")}
+          aria-label={t("Settings")}
+          className="w-8 h-7 flex items-center justify-center rounded hover:bg-white/10 transition-colors text-foreground/50 hover:text-foreground"
+        >
+          <Settings className="w-3.5 h-3.5" />
+        </button>
         {api?.platform === "win32" && (
           <button
             data-testid="button-sift-capture"
