@@ -75,7 +75,7 @@ Play your local music, download from YouTube, stream Spotify playlists, follow l
 **Lyrics**
 - Synced lyrics with seek-on-click
 - Auto-fetched, with manual search as fallback
-- Mini Player shows the active lyric line while playing
+- The Windows Widgets provider can show the current track and playback controls
 
 **Sift Application Capture (Windows)**
 - Record a selected Windows application and its child-process audio through WASAPI process loopback
@@ -90,7 +90,7 @@ Play your local music, download from YouTube, stream Spotify playlists, follow l
 - Dynamic colors pulled from album art
 
 **Other**
-- Mini player docked to the lower-left of the Windows desktop, with lyrics and previous / play-pause / next controls
+- Optional Windows Widgets Board provider with current track information and playback controls
 - Floating video player
 - Customizable player buttons — hide any control you don't use
 - Media keys work even when minimized

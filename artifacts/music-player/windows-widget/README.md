@@ -7,7 +7,7 @@ This is a real Windows 11 Widgets Board provider, not an Electron always-on-top 
 - Windows 11 22H2 (build 22621) or later.
 - Windows App SDK 2.5.1 runtime components are packaged self-contained.
 - .NET 10 SDK and Windows 10/11 SDK for building.
-- Developer mode enabled for sideloading a locally signed MSIX package.
+- Windows 11 sideloading enabled. Developer Mode is normally not required; managed-device policy may restrict app sideloading.
 
 ## Build
 
@@ -23,7 +23,7 @@ The development certificate is not a production publisher certificate and is reg
 
 ## Install and pin
 
-Run the following from an **elevated PowerShell session** where sideloading is allowed. The script trusts the development signing certificate in `LocalMachine\TrustedPeople` and registers the MSIX for the interactive user:
+Run the following from an **elevated PowerShell session** where sideloading is allowed. On Windows 11, sideloading is normally enabled by default, so Developer Mode is not required. The script trusts the development signing certificate in `LocalMachine\TrustedPeople` and registers the MSIX for the interactive user:
 
 ```powershell
 .\windows-widget\install-widget.ps1

@@ -77,7 +77,7 @@ declare global {
         sentAt: number;
       }) => void;
 
-      /** Update the current lyric line shown in the Windows Widgets mini-player. */
+      /** Update the current lyric line shown in the Windows Widgets provider. */
       updateWidgetLyrics?: (line: string) => void;
 
       /** Writes bytes to an absolute file path. */

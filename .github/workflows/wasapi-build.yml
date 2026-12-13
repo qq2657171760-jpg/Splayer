@@ -38,12 +38,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Validate Electron main and MiniPlayer scripts
+      - name: Validate Electron main and preload scripts
         run: |
           node --check artifacts/music-player/electron/main.cjs
           node --check artifacts/music-player/electron/preload.cjs
-          node --check artifacts/music-player/electron/mini-player-preload.cjs
-          node --check artifacts/music-player/electron/mini-player-renderer.js
       - name: Set up .NET 10 SDK
         uses: actions/setup-dotnet@v4
         with:
