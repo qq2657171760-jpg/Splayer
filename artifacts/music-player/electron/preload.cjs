@@ -143,6 +143,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
   /** Persist playback timeline for the Windows Widgets provider. */
   updateWidgetPosition: (timeline) => ipcRenderer.send("update-widget-position", timeline),
 
+  /** Persist the current lyric line for the Windows Widgets mini-player. */
+  updateWidgetLyrics: (line) => ipcRenderer.send("update-widget-lyrics", line),
+
   /** Push current track + playback state to OS media integrations (MPRIS / SMTC). */
   updateOsMedia: (state) => ipcRenderer.send("update-os-media", state),
 
