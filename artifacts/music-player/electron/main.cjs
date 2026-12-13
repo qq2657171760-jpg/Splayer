@@ -225,6 +225,7 @@ if (process.platform === "linux") app.setName("Splayer");
 
 // ── Tray & close-behavior state ───────────────────────────────────────────────
 let mainWindow   = null;
+let miniPlayerWindow = null;
 let tray         = null;
 let _widgetLastState = null;    // latest state persisted for the Windows Widgets provider
 let _widgetControlServer = null;
@@ -776,6 +777,57 @@ function saveBounds() {
   } catch {}
 }
 
+function _showMiniPlayer() {
+  if (process.platform !== "win32" || isQuitting) return;
+  if (!miniPlayerWindow || miniPlayerWindow.isDestroyed()) {
+    const display = screen.getPrimaryDisplay();
+    const area = display.workArea;
+    const width = 360;
+    const height = 132;
+    miniPlayerWindow = new BrowserWindow({
+      width,
+      height,
+      x: Math.max(area.x, area.x + area.width - width - 18),
+      y: Math.max(area.y, area.y + area.height - height - 18),
+      minWidth: width,
+      maxWidth: width,
+      minHeight: height,
+      maxHeight: height,
+      show: false,
+      frame: false,
+      transparent: false,
+      resizable: false,
+      movable: true,
+      minimizable: false,
+      maximizable: false,
+      skipTaskbar: true,
+      alwaysOnTop: true,
+      hasShadow: true,
+      backgroundColor: "#111318",
+      title: "Splayer Mini Player",
+      webPreferences: {
+        contextIsolation: true,
+        nodeIntegration: false,
+        preload: path.join(__dirname, "mini-player-preload.cjs"),
+      },
+    });
+    miniPlayerWindow.setAlwaysOnTop(true, "floating");
+    miniPlayerWindow.on("closed", () => { miniPlayerWindow = null; });
+    miniPlayerWindow.loadFile(path.join(__dirname, "mini-player.html"));
+    miniPlayerWindow.webContents.on("did-finish-load", () => {
+      if (_widgetLastState) miniPlayerWindow?.webContents.send("mini-player-state", _widgetLastState);
+    });
+  }
+  if (miniPlayerWindow && !miniPlayerWindow.isDestroyed()) {
+    if (_widgetLastState) miniPlayerWindow.webContents.send("mini-player-state", _widgetLastState);
+    miniPlayerWindow.showInactive();
+  }
+}
+
+function _hideMiniPlayer() {
+  if (miniPlayerWindow && !miniPlayerWindow.isDestroyed()) miniPlayerWindow.hide();
+}
+
 function createWindow() {
   const isWin32   = process.platform === "win32";
   const saved     = isWin32 ? loadBounds() : null;
@@ -859,9 +911,12 @@ function createWindow() {
   // the app stays resident and the tray icon remains active. The custom React
   // titlebar sends "window-close" via IPC, which is handled separately below,
   // but this handler catches everything else the OS can throw at us.
+  win.on("minimize", () => _showMiniPlayer());
+  win.on("restore", () => _hideMiniPlayer());
   win.on("close", (event) => {
     if (!isQuitting && closeBehavior === "tray") {
       event.preventDefault();
+      _hideMiniPlayer();
       win.hide();
     }
     // If isQuitting is true (e.g. tray "Quit" was clicked), let the close proceed.
@@ -898,6 +953,9 @@ function _persistWidgetState(state) {
     appExecutable: app.getPath("exe"),
     updatedAt: Date.now(),
   };
+  if (miniPlayerWindow && !miniPlayerWindow.isDestroyed()) {
+    miniPlayerWindow.webContents.send("mini-player-state", _widgetLastState);
+  }
   try {
     fsSync.mkdirSync(path.dirname(WIDGET_STATE_PATH), { recursive: true });
     const tempPath = WIDGET_STATE_PATH + ".tmp";
@@ -951,6 +1009,21 @@ function _startWidgetControlPipe() {
 }
 
 ipcMain.on("update-widget-state", (_event, state) => _persistWidgetState(state));
+ipcMain.on("mini-player-action", (_event, action) => {
+  if (action === "open") {
+    if (!mainWindow || mainWindow.isDestroyed()) createWindow();
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      if (!mainWindow.isVisible()) mainWindow.show();
+      mainWindow.focus();
+    }
+    return;
+  }
+  if (["previous", "toggle", "next"].includes(action) && mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("tray-action", action === "previous" ? "prev" : action === "toggle" ? "play-pause" : "next");
+  }
+});
+
 ipcMain.on("update-widget-position", (_event, timeline) => {
   if (!timeline || typeof timeline !== "object") return;
   _persistWidgetState({
