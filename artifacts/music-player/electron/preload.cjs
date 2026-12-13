@@ -7,7 +7,7 @@ async function invokeSift(channel, ...args) {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     const failure = new Error(message);
-    const match = message.match(/\\(Recovery PCM: (.+)\\)$/);
+    const match = message.match(/\(Recovery PCM: (.+)\)$/);
     if (match) failure.recoveryPath = match[1];
     throw failure;
   }
