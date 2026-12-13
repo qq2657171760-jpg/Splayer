@@ -25,7 +25,6 @@ import { useTheme } from "@/lib/theme-context";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { DownloadQueueButton } from "@/components/DownloadQueuePanel";
 import { SiftWorkspace } from "@/components/SiftWorkspace";
-import { MiniPlayer } from "@/components/MiniPlayer";
 
 
 function useWindowHeight() {
@@ -371,15 +370,7 @@ export default function Player() {
 
                     <HomeDashboard />
 
-      {/* ── Android MiniPlayer bar — shown in mini (library) mode ──────── */}
-      <AnimatePresence>
-        {isAndroid && miniMode && hasTracks && (
-          <MiniPlayer onExpand={() => setMiniMode(false)} />
-        )}
-      </AnimatePresence>
-
-      {/* Android mini mode uses the compact playback bar. */}
-      {!(isAndroid && miniMode && hasTracks) && <PlayerControls />}
+      <PlayerControls />
       {/* ── Drag overlay ──────────────────────────────────────────────── */}
       <AnimatePresence>
         {dragOver && (
