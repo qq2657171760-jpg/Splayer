@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Splayer Mini Player</title>
+<style>
+:root{color-scheme:dark;font-family:Segoe UI,Arial,sans-serif;background:#111318;color:#f5f6f8}
+*{box-sizing:border-box}body{margin:0;width:100vw;height:100vh;overflow:hidden;background:linear-gradient(135deg,#1b2029,#101217);border:1px solid #39404d;border-radius:14px}
+main{height:100%;display:grid;grid-template-columns:1fr auto;grid-template-rows:1fr auto;gap:8px;padding:13px 14px}
+.info{min-width:0;align-self:center;-webkit-app-region:drag}
+.brand{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8994a6;margin-bottom:5px}
+.title{font-size:14px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.artist{font-size:11px;color:#9ba5b5;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lyrics{grid-column:1/-1;font-size:11px;color:#c5cbd5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:14px}
+.controls{display:flex;align-items:center;gap:7px;-webkit-app-region:no-drag}
+button{border:1px solid #394252;background:#252c38;color:#eef1f6;border-radius:9px;width:32px;height:30px;font-size:14px;cursor:pointer}
+button:hover{background:#354052}button.primary{background:#e5eaf2;color:#161a22;border-color:#e5eaf2;font-weight:700}
+.status{font-size:10px;color:#8f9aab;align-self:center}
+</style>
+</head>
+<body>
+<main>
+  <section class="info">
+    <div class="brand">SPLAYER · MINI PLAYER</div>
+    <div class="title" id="title">Nothing playing</div>
+    <div class="artist" id="artist">Splayer</div>
+  </section>
+  <div class="controls">
+    <button aria-label="Previous" title="Previous" data-action="previous">|◀</button>
+    <button class="primary" aria-label="Play or pause" title="Play or pause" id="toggle" data-action="toggle">▶</button>
+    <button aria-label="Next" title="Next" data-action="next">▶|</button>
+  </div>
+  <div class="lyrics" id="lyrics">No lyrics available</div>
+  <div class="status" id="status">Paused</div>
+</main>
+<script>
+const api=window.miniPlayerAPI;
+document.querySelectorAll("[data-action]").forEach(button=>button.addEventListener("click",()=>api?.action(button.dataset.action)));
+document.querySelector(".info").addEventListener("dblclick",()=>api?.action("open"));
+api?.onState(state=>{
+  document.getElementById("title").textContent=state?.title||"Nothing playing";
+  document.getElementById("artist").textContent=state?.artist||"Splayer";
+  document.getElementById("lyrics").textContent=state?.lyricLine||"No lyrics available";
+  document.getElementById("status").textContent=state?.isPlaying?"Playing":"Paused";
+  const toggle=document.getElementById("toggle");
+  toggle.textContent=state?.isPlaying?"Ⅱ":"▶";
+  toggle.title=state?.isPlaying?"Pause":"Play";
+});
+</script>
+</body>
+</html>
