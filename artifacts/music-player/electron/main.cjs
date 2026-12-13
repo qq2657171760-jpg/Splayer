@@ -918,6 +918,10 @@ function createWindow() {
     _hideMiniPlayer();
     if (miniPlayerWindow && !miniPlayerWindow.isDestroyed()) miniPlayerWindow.destroy();
     miniPlayerWindow = null;
+    if (!isQuitting && closeBehavior === "close") {
+      isQuitting = true;
+      app.quit();
+    }
   });
   win.on("close", (event) => {
     if (!isQuitting && closeBehavior === "tray") {
