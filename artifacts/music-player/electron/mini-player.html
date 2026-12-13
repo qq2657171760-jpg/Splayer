@@ -22,14 +22,14 @@ button:hover{background:#354052}button.primary{background:#e5eaf2;color:#161a22;
 <body>
 <main>
   <section class="info">
-    <div class="brand">SPLAYER · MINI PLAYER</div>
+    <div class="brand" id="brand">SPLAYER · MINI PLAYER</div>
     <div class="title" id="title">Nothing playing</div>
     <div class="artist" id="artist">Splayer</div>
   </section>
   <div class="controls">
-    <button aria-label="Previous" title="Previous" data-action="previous">|◀</button>
+    <button aria-label="Previous" title="Previous" data-action="previous" id="previous">|◀</button>
     <button class="primary" aria-label="Play or pause" title="Play or pause" id="toggle" data-action="toggle">▶</button>
-    <button aria-label="Next" title="Next" data-action="next">▶|</button>
+    <button aria-label="Next" title="Next" data-action="next" id="next">▶|</button>
   </div>
   <div class="lyrics" id="lyrics">No lyrics available</div>
   <div class="status" id="status">Paused</div>
@@ -39,13 +39,20 @@ const api=window.miniPlayerAPI;
 document.querySelectorAll("[data-action]").forEach(button=>button.addEventListener("click",()=>api?.action(button.dataset.action)));
 document.querySelector(".info").addEventListener("dblclick",()=>api?.action("open"));
 api?.onState(state=>{
-  document.getElementById("title").textContent=state?.title||"Nothing playing";
-  document.getElementById("artist").textContent=state?.artist||"Splayer";
-  document.getElementById("lyrics").textContent=state?.lyricLine||"No lyrics available";
-  document.getElementById("status").textContent=state?.isPlaying?"Playing":"Paused";
+  const cn=state?.language==="cn";
+  document.documentElement.lang=cn?"zh-CN":"en";
+  document.getElementById("brand").textContent=cn?"SPLAYER · 迷你播放器":"SPLAYER · MINI PLAYER";
+  document.getElementById("title").textContent=state?.title||(cn?"暂无播放":"Nothing playing");
+  document.getElementById("artist").textContent=state?.artist||(cn?"Splayer":"Splayer");
+  document.getElementById("lyrics").textContent=state?.lyricLine||(cn?"暂无歌词":"No lyrics available");
+  document.getElementById("status").textContent=state?.isPlaying?(cn?"正在播放":"Playing"):(cn?"已暂停":"Paused");
   const toggle=document.getElementById("toggle");
   toggle.textContent=state?.isPlaying?"Ⅱ":"▶";
-  toggle.title=state?.isPlaying?"Pause":"Play";
+  toggle.title=state?.isPlaying?(cn?"暂停":"Pause"):(cn?"播放":"Play");
+  document.getElementById("previous").title=cn?"上一首":"Previous";
+  document.getElementById("previous").setAttribute("aria-label",cn?"上一首":"Previous");
+  document.getElementById("next").title=cn?"下一首":"Next";
+  document.getElementById("next").setAttribute("aria-label",cn?"下一首":"Next");
 });
 </script>
 </body>
