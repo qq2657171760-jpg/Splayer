@@ -74,7 +74,7 @@ export function AddBookDialog({ open, onOpenChange, onAddUrl, onAddFile }: Props
           </DialogTitle>
         </DialogHeader>
 
-        {/* Tab switcher — hidden on Android (local files only) */}
+        {/* Tab switcher — local and remote sources */}
         {true && (
           <div className="flex gap-1 p-1 bg-muted/40 rounded-md">
             {(["url", "file"] as AddTab[]).map((t) => (
