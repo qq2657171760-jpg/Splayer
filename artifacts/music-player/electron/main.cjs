@@ -889,6 +889,7 @@ function _persistWidgetState(state) {
   _widgetLastState = {
     title: typeof state.title === "string" ? state.title.slice(0, 512) : "Nothing playing",
     artist: typeof state.artist === "string" ? state.artist.slice(0, 512) : "",
+    lyricLine: typeof state.lyricLine === "string" ? state.lyricLine.slice(0, 512) : (_widgetLastState?.lyricLine || ""),
     isPlaying: Boolean(state.isPlaying),
     position: Number.isFinite(state.position) ? Math.max(0, state.position) : (_widgetLastState?.position || 0),
     duration: Number.isFinite(state.duration) ? Math.max(0, state.duration) : (_widgetLastState?.duration || 0),
@@ -957,6 +958,13 @@ ipcMain.on("update-widget-position", (_event, timeline) => {
     position: Number.isFinite(timeline.position) ? Math.max(0, timeline.position) : 0,
     duration: Number.isFinite(timeline.duration) ? Math.max(0, timeline.duration) : 0,
     isPlaying: Boolean(timeline.isPlaying),
+  });
+});
+
+ipcMain.on("update-widget-lyrics", (_event, line) => {
+  _persistWidgetState({
+    ...(_widgetLastState || {}),
+    lyricLine: typeof line === "string" ? line.slice(0, 512) : "",
   });
 });
 
