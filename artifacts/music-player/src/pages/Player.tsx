@@ -72,6 +72,12 @@ export default function Player() {
     return () => window.removeEventListener("splayer-open-sift", openSift);
   }, []);
 
+  useEffect(() => {
+    const openSettings = () => setSettingsOpen(true);
+    window.addEventListener("splayer-open-settings", openSettings);
+    return () => window.removeEventListener("splayer-open-settings", openSettings);
+  }, []);
+
   const [shortcutsOpen,   setShortcutsOpen]   = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [settingsOpen,   setSettingsOpen]   = useState(false);
