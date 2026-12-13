@@ -913,6 +913,12 @@ function createWindow() {
   // but this handler catches everything else the OS can throw at us.
   win.on("minimize", () => _showMiniPlayer());
   win.on("restore", () => _hideMiniPlayer());
+  win.on("closed", () => {
+    if (mainWindow === win) mainWindow = null;
+    _hideMiniPlayer();
+    if (miniPlayerWindow && !miniPlayerWindow.isDestroyed()) miniPlayerWindow.destroy();
+    miniPlayerWindow = null;
+  });
   win.on("close", (event) => {
     if (!isQuitting && closeBehavior === "tray") {
       event.preventDefault();
@@ -3276,6 +3282,10 @@ app.whenReady().then(() => {
 });
 
 app.on("before-quit", () => {
+  isQuitting = true;
+  _hideMiniPlayer();
+  if (miniPlayerWindow && !miniPlayerWindow.isDestroyed()) miniPlayerWindow.destroy();
+  miniPlayerWindow = null;
   _stopWasapiWorker();
   if (_siftService && !_siftService.killed) {
     try { _siftService.stdin.write(JSON.stringify({ id: 0, command: "shutdown" }) + "\n"); } catch {}
