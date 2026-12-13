@@ -93,6 +93,7 @@ internal sealed class WidgetProvider : IWidgetProvider
                 { "type": "TextBlock", "text": "Splayer", "weight": "Bolder", "size": "Small", "isSubtle": true },
                 { "type": "TextBlock", "text": "${title}", "weight": "Bolder", "size": "Medium", "maxLines": 2, "wrap": true },
                 { "type": "TextBlock", "text": "${artist}", "size": "Small", "isSubtle": true, "maxLines": 1, "wrap": true },
+                { "type": "TextBlock", "text": "${lyrics}", "size": "Medium", "maxLines": 2, "wrap": true },
                 { "type": "TextBlock", "text": "${status}", "size": "Small", "isSubtle": true },
                 { "type": "TextBlock", "text": "${progressText}", "size": "Small", "isSubtle": true }
               ],
@@ -108,6 +109,7 @@ internal sealed class WidgetProvider : IWidgetProvider
             {
                 title = state.Title ?? (isChinese ? "暂无播放" : "Nothing playing"),
                 artist = string.IsNullOrWhiteSpace(state.Artist) ? (isChinese ? "未知艺术家" : "Splayer") : state.Artist,
+                lyrics = string.IsNullOrWhiteSpace(state.LyricLine) ? (isChinese ? "暂无歌词" : "No lyrics available") : state.LyricLine,
                 status = state.IsPlaying
                     ? (isChinese ? "正在播放" : "Playing")
                     : (isChinese ? "已暂停" : "Paused"),
@@ -206,6 +208,7 @@ internal sealed class WidgetProvider : IWidgetProvider
     {
         public string? Title { get; set; }
         public string? Artist { get; set; }
+        public string? LyricLine { get; set; }
         public bool IsPlaying { get; set; }
         public double Position { get; set; }
         public double Duration { get; set; }
